@@ -1,0 +1,32 @@
+# Advent of Code 2026
+My solutions to the Advent of Code puzzles for the 2026 edition, written in C#.
+
+| AoC Puzzle | Part one | Part two | P1 metrics | P2 metrics |
+| :-- | --: | --: | :--: | :--: |
+| [Day 1: Dusty Shed](./solutions/01/) | 1.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 1.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>16 LoC / 0.129 ms</sub> | <sub>16 LoC / 0.131 ms</sub> |
+| [Day 2: Fulminating Farmland](./solutions/02/) | 2.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 2.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>14 LoC / 12.96 μs</sub> | <sub>19 LoC / 0.499 ms</sub> |
+| [Day 3: ..](./solutions/03/) | 3.1 | 3.2 | | |
+| [Day 4: ..](./solutions/04/) | 4.1 | 4.2 | | |
+| [Day 5: ..](./solutions/05/) | 5.1 | 5.2 | | |
+| [Day 6: ..](./solutions/06/) | 6.1 | 6.2 | | |
+| [Day 7: ..](./solutions/07/) | 7.1 | 7.2 | | |
+| [Day 8: ..](./solutions/08/) | 8.1 | 8.2 | | |
+| [Day 9: ..](./solutions/09/) | 9.1 | 9.2 | | |
+| [Day 10: ..](./solutions/10/) | 10.1 | 10.2 | | |
+| [Day 11: ..](./solutions/11/) | 11.1 | 11.2 | | |
+| [Day 12: ..](./solutions/12/) | 12.1 | 12.2 | | |
+| Total runtime |  |  |  | <sub>35 LoC / 0.630 ms</sub> |
+
+### Performance metrics
+
+Each puzzle solution is executed 100 times, excluding the time taken for reading the input file from disk and printing the answer to the console. To account for .NET startup time and potential outliers, I calculate the average (mean) execution time after removing the slowest and fastest measurement. In cases where multiple solutions are implemented for a single puzzle, the table displays the metrics for the fastest or most optimal solution.
+
+### Legend
+
+| Star | Description | 
+| :-- | :-- |
+| <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | Solved completely by myself without any help or external input |
+| <img src="https://www.robhabraken.nl/img/green-yellow.png" title="Solved myself, involuntarily received a hint or looked up a math or coding detail"> | Solved myself, involuntarily received a hint or looked up a math or coding detail |
+| <img src="https://www.robhabraken.nl/img/yellow.png" title="Searched online for algorithms or inspiration to solve this problem"> | Searched online for algorithms or inspiration to solve this problem |
+| <img src="https://www.robhabraken.nl/img/orange.png" title="Own implementation based on approach as seen on AoC subreddit"> | Own implementation based on approach as seen on AoC subreddit |
+| <img src="https://www.robhabraken.nl/img/red.png" title="Wasn't able to solve this myself, implemented someone else's logic to learn from"> | Wasn't able to solve this myself, implemented someone else's logic to learn from |
