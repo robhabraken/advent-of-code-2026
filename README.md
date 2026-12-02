@@ -3,8 +3,8 @@ My solutions to the Advent of Code puzzles for the 2026 edition, written in C#.
 
 | AoC Puzzle | Part one | Part two | P1 metrics | P2 metrics |
 | :-- | --: | --: | :--: | :--: |
-| [Day 1: Dusty Shed](./solutions/01/) | 1.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 1.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>16 LoC / 0.129 ms</sub> | <sub>16 LoC / 0.131 ms</sub> |
-| [Day 2: Fulminating Farmland](./solutions/02/) | 2.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 2.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>14 LoC / 12.96 μs</sub> | <sub>19 LoC / 0.499 ms</sub> |
+| [Day 1: Dusty Shed](./solutions/01/) | 1.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 1.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>12 LoC / 0.129 ms</sub> | <sub>12 LoC / 0.131 ms</sub> |
+| [Day 2: Fulminating Farmland](./solutions/02/) | 2.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 2.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>11 LoC / 12.96 μs</sub> | <sub>15 LoC / 0.499 ms</sub> |
 | [Day 3: ..](./solutions/03/) | 3.1 | 3.2 | | |
 | [Day 4: ..](./solutions/04/) | 4.1 | 4.2 | | |
 | [Day 5: ..](./solutions/05/) | 5.1 | 5.2 | | |
