@@ -5,12 +5,7 @@ for (var y = 0; y < input.Length - 1; y++)
     for (var x = 0; x < input[y].Length - 1; x++)
         if (input[y][x].Equals('#'))
         {
-            for (var y1 = y + 1; y1 < input.Length; y1++)
-                if (input[y1][x].Equals('#'))
-                    if (x + y1 - y < input[y].Length && input[y][x + y1 - y].Equals('#') && input[y1][x + y1 - y].Equals('#'))
-                        squares++;
-
-            for (var y1 = y + 1; y1 < input.Length; y1++)
+            for (var y1 = y; y1 < input.Length; y1++)
                 for (var x1 = x + 1; x1 < input[y].Length; x1++)
                     if (input[y1][x1].Equals('#'))
                     {
