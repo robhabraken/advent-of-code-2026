@@ -5,7 +5,7 @@ My solutions to the Advent of Code puzzles for the 2026 edition, written in C#.
 | :-- | --: | --: | :--: | :--: |
 | [Day 1: Dusty Shed](./solutions/01/) | 1.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 1.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>12 LoC / 0.129 ms</sub> | <sub>12 LoC / 0.131 ms</sub> |
 | [Day 2: Fulminating Farmland](./solutions/02/) | 2.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 2.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>11 LoC / 12.96 μs</sub> | <sub>15 LoC / 0.499 ms</sub> |
-| [Day 3: Foggy Forest](./solutions/03/) | 3.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 3.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>10 LoC / 0.731 ms</sub> | <sub>24 LoC / 39.62 ms</sub> |
+| [Day 3: Foggy Forest](./solutions/03/) | 3.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 3.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>10 LoC / 0.731 ms</sub> | <sub>20 LoC / 39.62 ms</sub> |
 | [Day 4: ..](./solutions/04/) | 4.1 | 4.2 | | |
 | [Day 5: ..](./solutions/05/) | 5.1 | 5.2 | | |
 | [Day 6: ..](./solutions/06/) | 6.1 | 6.2 | | |
@@ -15,7 +15,7 @@ My solutions to the Advent of Code puzzles for the 2026 edition, written in C#.
 | [Day 10: ..](./solutions/10/) | 10.1 | 10.2 | | |
 | [Day 11: ..](./solutions/11/) | 11.1 | 11.2 | | |
 | [Day 12: ..](./solutions/12/) | 12.1 | 12.2 | | |
-| Total runtime |  |  |  | <sub>51 LoC / 40.25 ms</sub> |
+| Total runtime |  |  |  | <sub>47 LoC / 40.25 ms</sub> |
 
 ### Performance metrics
 
