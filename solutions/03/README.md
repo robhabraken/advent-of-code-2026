@@ -1,0 +1,37 @@
+# Solutions to Day 3: Foggy Forest
+
+*For the puzzle description, see [Advent of Code 2026 - Day 3](https://adventofcode.com/2026/day/3).*
+
+Here are my solutions to the puzzles of today. Written chronologically so you can follow both my code and line of thought.
+
+## Part 1
+
+This almost was a first time right for me, hadn't I read it wrong... I initially counted all rectangles, not only the squares. But that's even easier, using the same base principles:
+- I loop through the entire grid once from top left to bottom right (minus -1,-1 because the last row and column can never be the starting point of a square looking down and to the right), and for each `#` I find I will start looking for a square. You can see this as flagging a potential top left corner of a square. Let's say this is at `x,y`.
+- From that position, I only walk down on the same column (fixed x-position). Every `#` I find there could be the left bottom corner of a square. The distance between those y-positions determines the size of the square. Let's name that point `x,y1`.
+- Now we know, since it's a square, that the other corners should be the same distance on the x-axis from those points as well. If this distance is `dY = y1 - y` then the x-position of the right side of the square is `x1 = x + dY`. So I simply check if `x1,y` and `x1,y1` are within the boundaries of the grid, and contain a tree (`#`).
+
+Effectively, this is only 7 lines of code with 3 loops and 3 if-statements.
+
+## Part 2
+
+While this looks challenging, the approach is almost the same, only we need to find the delta on both the x-axis and the y-axis. Let's take this example to explain: 
+
+```
+....#..
+.......
+#......
+.......
+......#
+.......
+..#....
+```
+Same start, I'm looping over the grid to find any `#` and treat it as a top left corner. That will be at `y,x = 0,4` (I always put the y-axis first in looping because that's looping from top to bottom through the file in terms of lines).
+
+Now, from that position onwards, I am going to do one inner loop that starts at `y,x + 1`. And I'm only increasing both the `x` and `y` coordinates so again I'm only looking towards the right and towards the bottom. But now I'm not going over one axis, but over both.
+
+This will find me (in this case) only the tree at `y,x = 4,6`. That will be my top right corner of the square (potentially). I only have to discover square in one direction / orientation to find all of them. And this also gives me the delta's: `dY = 4 - 0 = 4` and `dX = 6 - 4 = 2`.
+
+The trick here is, if we need to travel 2 to the right and 4 down for the first corner, the next corner is 2 down and 4 right (because the 90 degree angle, the coordinates flip). Meaning the third corner of the square should be at `x1 = x - dY` and `y1 = y + dX`. That's right, the y-position again increases, and the x-position decreases so we need to substract that: y plus delta x, and x  minus delta y. And we can do that both for the top left and the top right corner of the square, because it's a square, meaning that the relative position from the top left and bottom left corner are equal to that of the top right and bottom right corner.
+
+We now can do the same as with part 1: check if we see a tree at those calculated positions. Same principle, find one corner, find the next, calculate the distance, and calculate the coordinates of the expected two other corners and verify.
