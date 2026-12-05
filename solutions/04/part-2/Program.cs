@@ -1,17 +1,14 @@
 var barcode = File.ReadAllText("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\04\\input.txt").Replace("\r\n", string.Empty);
 
 var instructions = 0;
-for (var patternLength = 1; patternLength < barcode.Length; patternLength++)
+for (var patternLength = 1; patternLength < barcode.Length && instructions == 0; patternLength++)
 {
     var pattern = barcode[..patternLength];
     var repeat = (int)Math.Ceiling(barcode.Length / (double)patternLength);
     var output = string.Concat(Enumerable.Repeat(pattern, repeat));
 
     if (isPossible(barcode, output, patternLength))
-    {
         instructions = patternLength;
-        break;
-    }
 }
 
 Console.WriteLine(instructions);
