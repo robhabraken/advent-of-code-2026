@@ -1,24 +1,22 @@
 var barcode = File.ReadAllText("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\04\\input.txt").Replace("\r\n", string.Empty);
 
-var answer = 0;
-
-for (var length = 1; length < barcode.Length; length++)
+var instructions = 0;
+for (var patternLength = 1; patternLength < barcode.Length; patternLength++)
 {
-    var test = barcode.Substring(0, length);
-    var times = (int)Math.Ceiling(barcode.Length / (double)length);
-    var example = string.Concat(Enumerable.Repeat(test, times));
+    var pattern = barcode[..patternLength];
+    var repeat = (int)Math.Ceiling(barcode.Length / (double)patternLength);
+    var output = string.Concat(Enumerable.Repeat(pattern, repeat));
 
-    var result = possible(barcode, example, length);
-    if (result)
+    if (isPossible(barcode, output, patternLength))
     {
-        answer = length;
+        instructions = patternLength;
         break;
     }
 }
 
-Console.WriteLine(answer);
+Console.WriteLine(instructions);
 
-bool possible(string barcode, string test, int patternLength)
+static bool isPossible(string barcode, string test, int patternLength)
 {
     var options = new string[patternLength];
     for (var i = 0; i < patternLength; i++)
@@ -26,22 +24,19 @@ bool possible(string barcode, string test, int patternLength)
 
     for (var i = 0; i < barcode.Length; i++)
     {
-        if (barcode[i].Equals('?'))
-            continue; // possible
-
-        if (barcode[i].Equals(test[i]))
-            continue; // possible
+        if (barcode[i].Equals('?') || barcode[i].Equals(test[i]))
+            continue; // still possible
 
         if (!test[i].Equals('?') && !barcode[i].Equals(test[i]))
             return false; // not possible for sure
 
-        // count options per ?
+        // count instruction options per ? in the pattern
         var pos = i % patternLength;
-        if (test[pos].Equals('?') && !barcode[i].Equals('?') && !options[pos].Contains(barcode[i]))
+        if (!options[pos].Contains(barcode[i]))
             options[pos] += barcode[i];
     }
 
-    // if there are more
+    // if there is more than 1 instruction option for any ? the pattern is invalid
     for (var i = 0; i < patternLength; i++)
         if (options[i] != null && options[i].Length > 1)
             return false;
