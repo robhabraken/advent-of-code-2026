@@ -21,13 +21,13 @@ So I started looking for a cleaner and faster alternative approach. I did a few 
 
 ## Part 2
 
-The `9999` display cap turned out to be my number one clue in finding the solution. It suddenly appeared to me that instead of trying all possible button combinations, per definition there are no more than 9999 possible combinations. So what if I would loop over the number of results instead of possible button presses? Well, that's not possible given the fact that you can't (easily) solve equations to find if it's possible to reach a certain number with the given buttons, but it inspired me to limit the search and pivot the search axis.
+The `9999` display cap turned out to be my number one clue in finding the solution. It suddenly appeared to me that instead of trying all possible button combinations, per definition there are no more than 9999 required combinations. So what if I would loop over the number of results instead of possible button presses? Well, that's not possible given the fact that you can't (easily) solve equations to find if it's possible to reach a certain number with the given buttons, but it inspired me to limit the search and pivot the search axis.
 
 What I landed on was this:
-- instead using recursion, I wrote a loop that pushed all buttons on every number _I already found up until now_!
-- when a button press doesn't give us a _new_ number (value) we didn't already find, I can safely ignore that output.
-- when pressing any of the available buttons doesn't give us a _new_ number anymore we didn't already find, we can stop.
+- instead of using recursion, I wrote a loop that pushed all buttons on every number _I already found up until now_. Starting with `0`.
+- when a button press doesn't give us a _new_ number (value) we didn't already find, I can safely ignore that output (we don't need multiple paths to the same value).
+- when pressing any of the available buttons on any of the values found doesn't give us a _new_ number at all anymore, we can stop.
 
-This method obviously is way faster, as we iterate over values and only need to test 9 buttons (in my case) per each value we found up until now, instead of endlessly looping over all possible button combinations.
+This method obviously is way faster, as we iterate over values and only need to test 9 buttons (in my case) for each value we found up until now, instead of endlessly looping over all possible button combinations.
 
 When this worked flawlessly, I updated my part 1 solution, removing the `9999` cap and the detection if there are no new values, and simply looping over the button presses 3 times.
