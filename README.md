@@ -1,5 +1,5 @@
 # Advent of Code 2026
-My solutions to the Advent of Code puzzles for the 2026 edition, written in C#.
+My solutions to the Advent of Code puzzles for the 2026 edition, written in C#. I did not use AI in any form to solve these puzzles, contrary to my daily work as a software engineer.
 
 | AoC Puzzle | Part one | Part two | P1 metrics | P2 metrics |
 | :-- | --: | --: | :--: | :--: |
@@ -7,7 +7,7 @@ My solutions to the Advent of Code puzzles for the 2026 edition, written in C#.
 | [Day 2: Fulminating Farmland](./solutions/02/) | 2.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 2.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>11 LoC / 12.96 μs</sub> | <sub>15 LoC / 0.499 ms</sub> |
 | [Day 3: Foggy Forest](./solutions/03/) | 3.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 3.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>10 LoC / 0.731 ms</sub> | <sub>19 LoC / 22.61 ms</sub> |
 | [Day 4: Perilous Pier](./solutions/04/) | 4.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 4.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>45 LoC / 1.691 ms</sub> | <sub>33 LoC / 29.62 ms</sub> |
-| [Day 5: ..](./solutions/05/) | 5.1 | 5.2 | | |
+| [Day 5: Rhythmic Factory](./solutions/05/) | 5.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 5.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>38 LoC / 11.96 μs</sub> | <sub>45 LoC / 21.06 ms</sub> |
 | [Day 6: ..](./solutions/06/) | 6.1 | 6.2 | | |
 | [Day 7: ..](./solutions/07/) | 7.1 | 7.2 | | |
 | [Day 8: ..](./solutions/08/) | 8.1 | 8.2 | | |
@@ -15,7 +15,7 @@ My solutions to the Advent of Code puzzles for the 2026 edition, written in C#.
 | [Day 10: ..](./solutions/10/) | 10.1 | 10.2 | | |
 | [Day 11: ..](./solutions/11/) | 11.1 | 11.2 | | |
 | [Day 12: ..](./solutions/12/) | 12.1 | 12.2 | | |
-| Total runtime |  |  |  | <sub>79 LoC / 52.86 ms</sub> |
+| Total runtime |  |  |  | <sub>124 LoC / 73.92 ms</sub> |
 
 ### Performance metrics
 
