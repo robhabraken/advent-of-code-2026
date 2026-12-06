@@ -1,5 +1,3 @@
-using System.Xml.Xsl;
-
 var lines = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\06\\input.txt");
 
 var lights = new Dictionary<int, Light>();
@@ -24,10 +22,8 @@ foreach (var line in lines)
 
 var corners = new List<Light>();
 foreach (var id in lights.Keys)
-{
     if (lights[id].connections.Count == 2)
         corners.Add(lights[id]);
-}
 
 var cornerPaths = new List<List<int>>();
 foreach (var corner in corners)
@@ -63,9 +59,7 @@ void walk (int startId, List<int> visited, int steps)
         if (!visited.Contains(conn.ID))
         {
             if (conn.connections.Count == 3)
-            {
                 walk(conn.ID, [.. visited], steps + 1);
-            }
             else if (conn.connections.Count == 2)
             {
                 visited.Add(conn.ID);
@@ -80,23 +74,14 @@ void walkAdjacent(int startId, List<int> neighbourPath, List<int> visited, int s
 {
     visited.Add(startId);
     foreach (var conn in lights[startId].connections)
-    {
-        if (!visited.Contains(conn.ID))
-        {
-            if (conn.connections.Count >= 3 && !neighbourPath.Contains(conn.ID))
-            {
-                foreach (var secondConn in conn.connections)
+        if (!visited.Contains(conn.ID) && conn.connections.Count >= 3 && !neighbourPath.Contains(conn.ID))
+            foreach (var secondConn in conn.connections)
+                if (neighbourPath.Contains(secondConn.ID))
                 {
-                    if (neighbourPath.Contains(secondConn.ID))
-                    {
-                        walkAdjacent(conn.ID, neighbourPath, visited, steps + 1);
-                        break;
-                    } 
+                    walkAdjacent(conn.ID, neighbourPath, visited, steps + 1);
+                    break;
                 }
-            }
-        }
-    }
-}
+ }
 
 class Light
 {
