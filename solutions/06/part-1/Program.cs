@@ -20,23 +20,11 @@ foreach (var line in lines)
     }
 }
 
-var corners = new List<Light>();
-foreach (var id in lights.Keys)
-    if (lights[id].connections.Count == 2)
-        corners.Add(lights[id]);
-
 var cornerPaths = new List<List<int>>();
-foreach (var corner in corners)
-    walk(corner.ID, [], 0);
-
-var path1From = cornerPaths[0].First();
-var path1To = cornerPaths[0].Last();
-
-var perpendicularPath = new List<int>();
-foreach (var cornerPath in cornerPaths)
-    if (cornerPath[0] == path1From && cornerPath.Last() != path1To)
+foreach (var light in lights.Values)
+    if (light.connections.Count == 2)
     {
-        perpendicularPath = cornerPath;
+        walkEdges(light.ID, [], 0);
         break;
     }
 
@@ -45,13 +33,13 @@ var previousPath = cornerPaths[0];
 for (var i = 1; i <= cornerPaths[0].Count / 2; i++)
 {
     pathA = [];
-    walkAdjacent(perpendicularPath[i], previousPath, pathA, 0);
+    walkAdjacent(cornerPaths[1][i], previousPath, pathA, 0);
     previousPath = pathA;
 }
 
 Console.WriteLine(pathA[pathA.Count / 2]);
 
-void walk (int startId, List<int> visited, int steps)
+void walkEdges(int startId, List<int> visited, int steps)
 {
     visited.Add(startId);
     foreach (var conn in lights[startId].connections)
@@ -59,7 +47,7 @@ void walk (int startId, List<int> visited, int steps)
         if (!visited.Contains(conn.ID))
         {
             if (conn.connections.Count == 3)
-                walk(conn.ID, [.. visited], steps + 1);
+                walkEdges(conn.ID, [.. visited], steps + 1);
             else if (conn.connections.Count == 2)
             {
                 visited.Add(conn.ID);
