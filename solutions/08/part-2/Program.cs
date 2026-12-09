@@ -5,6 +5,7 @@ long start = int.Parse(lines[1][16..]) - 1;
 var length = int.Parse(lines[2][17..]);
 
 var password = string.Empty;
+
 for (long i = start + 100000000000000L, l = 0; l < length; i++, l++)
 {
     var index = i;
