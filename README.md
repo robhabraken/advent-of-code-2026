@@ -8,14 +8,14 @@ My solutions to the Advent of Code puzzles for the 2026 edition, written in C#. 
 | [Day 3: Foggy Forest](./solutions/03/) | 3.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 3.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>10 LoC / 0.731 ms</sub> | <sub>19 LoC / 22.61 ms</sub> |
 | [Day 4: Perilous Pier](./solutions/04/) | 4.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 4.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>45 LoC / 1.691 ms</sub> | <sub>33 LoC / 29.62 ms</sub> |
 | [Day 5: Rhythmic Factory](./solutions/05/) | 5.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 5.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>38 LoC / 11.96 μs</sub> | <sub>45 LoC / 21.06 ms</sub> |
-| [Day 6: ..](./solutions/06/) | 6.1 | 6.2 | | |
-| [Day 7: ..](./solutions/07/) | 7.1 | 7.2 | | |
-| [Day 8: ..](./solutions/08/) | 8.1 | 8.2 | | |
-| [Day 9: ..](./solutions/09/) | 9.1 | 9.2 | | |
+| [Day 6: Obscured Airfield](./solutions/06/) | 6.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 6.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>? LoC / ? μs</sub> | <sub>? LoC / ? ms</sub> |
+| [Day 7: Lava Flows](./solutions/07/) | 7.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 7.2 <img src="https://www.robhabraken.nl/img/yellow.png" title="Searched online for algorithms or inspiration to solve this problem"> | <sub>91 LoC / 1.093 ms</sub> | <sub>111 LoC / 34.66 ms</sub> |
+| [Day 8: Word Pass](./solutions/08/) | 8.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 8.2 <img src="https://www.robhabraken.nl/img/green-yellow.png" title="Solved myself, looked up the triangular number formula and quadratic equation solving"> | <sub>14 LoC / 26.40 μs</sub> | <sub>20 LoC / 1.860 μs</sub> |
+| [Day 9: Peaceful Parlor](./solutions/09/) | 9.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 9.2 | | |
 | [Day 10: ..](./solutions/10/) | 10.1 | 10.2 | | |
 | [Day 11: ..](./solutions/11/) | 11.1 | 11.2 | | |
 | [Day 12: ..](./solutions/12/) | 12.1 | 12.2 | | |
-| Total runtime |  |  |  | <sub>124 LoC / 73.92 ms</sub> |
+| Total runtime |  |  |  | <sub>255 LoC / 108.58186 ms</sub> |
 
 ### Performance metrics
 
@@ -26,7 +26,7 @@ Each puzzle solution is executed 100 times, excluding the time taken for reading
 | Star | Description | 
 | :-- | :-- |
 | <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | Solved completely by myself without any help or external input |
-| <img src="https://www.robhabraken.nl/img/green-yellow.png" title="Solved myself, involuntarily received a hint or looked up a math or coding detail"> | Solved myself, involuntarily received a hint or looked up a math or coding detail |
+| <img src="https://www.robhabraken.nl/img/green-yellow.png" title="Solved myself, looked up a math or coding detail"> | Solved myself, involuntarily received a hint or looked up a math or coding detail |
 | <img src="https://www.robhabraken.nl/img/yellow.png" title="Searched online for algorithms or inspiration to solve this problem"> | Searched online for algorithms or inspiration to solve this problem |
 | <img src="https://www.robhabraken.nl/img/orange.png" title="Own implementation based on approach as seen on AoC subreddit"> | Own implementation based on approach as seen on AoC subreddit |
 | <img src="https://www.robhabraken.nl/img/red.png" title="Wasn't able to solve this myself, implemented someone else's logic to learn from"> | Wasn't able to solve this myself, implemented someone else's logic to learn from |
