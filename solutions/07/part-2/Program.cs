@@ -2,6 +2,8 @@ var lines = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-i
 
 var rules = new List<Rule>();
 var columns = new List<string>();
+
+// parse input
 foreach (var line in lines)
 {
     var parts = line.Split(" is ");
@@ -49,6 +51,7 @@ foreach (var line in lines)
     rules.Add(rule);
 }
 
+// build table
 var table = new double[rules.Count, columns.Count + 2];
 for (var i  = 0; i < rules.Count; i++)
 {
@@ -84,7 +87,7 @@ for (var col = 0; col < columns.Count && pivot < rules.Count; col++)
             table[pivot, col] = 1;
         }
 
-        // combine rows to set other rows to 0
+        // combine rows to set other cols to 0
         for (var y = 0; y < table.GetLength(0); y++)
             if (y != pivot && Math.Abs(table[y, col]) > 1e-9)
             {
