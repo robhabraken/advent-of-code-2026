@@ -72,16 +72,8 @@ while (changed)
 }
 
 for (var y = 0; y < input.Length; y++)
-{
     for (var x = 0; x < input[0].Length; x++)
-    {
-        var baseTime = getBasePrintTime(map[y, x]);
-        var positionFactor = 1 + y * 1 + x * 1000;
-        printTime += baseTime * positionFactor;
-        Console.Write(map[y, x]);
-    }
-    Console.WriteLine();
-}
+        printTime += getBasePrintTime(map[y, x]) * (1 + y * 1 + x * 1000);
 
 Console.WriteLine(printTime);
 
