@@ -28,25 +28,14 @@ void parseRegion()
     regionMap = [];
 }
 
-class Region
+class Region(int height, int width)
 {
     public static int[,] deltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
-    public int height;
-    public int width;
-    public Tile[,] tiles;
-
-    public List<Robot> robots;
-
+    public int height = height;
+    public int width = width;
+    public Tile[,] tiles = new Tile[height, width];
+    public List<Robot> robots = [];
     public int instructionCount = 0;
-
-    public Region(int height, int width)
-    {
-        this.height = height;
-        this.width = width;
-
-        tiles = new Tile[height, width];
-        robots = [];
-    }
 
     public void InitRobots()
     {
@@ -57,12 +46,12 @@ class Region
 
         foreach (var robot in robots)
         {
-            move(robot, [], robot.y, robot.x, 1);
+            Move(robot, [], robot.y, robot.x, 1);
             instructionCount += robot.instructionCount;
         }
     }
 
-    public void move(Robot robot, List<Tile> visited, int y, int x, int steps)
+    public void Move(Robot robot, List<Tile> visited, int y, int x, int steps)
     {
         visited.Add(tiles[y, x]);
         for (var dir = 0; dir < 4; dir++)
@@ -77,7 +66,7 @@ class Region
             }
             else if (tiles[dY, dX].isPath && !visited.Contains(tiles[dY, dX]))
             {
-                move(robot, [.. visited], dY, dX, steps + 1);
+                Move(robot, [.. visited], dY, dX, steps + 1);
             }
         }
     }
