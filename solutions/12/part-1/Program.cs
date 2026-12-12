@@ -2,16 +2,16 @@ var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-i
 
 var answer = 0;
 
-var maps = new Dictionary<char, Map>();
+var rooms = new Dictionary<char, Room>();
 
 var inRecursive = false;
 var inMundane = false;
-var currentMap = new Map('?');
+var currentRoom = new Room('?');
 
 foreach (var line in input)
 {
     if (line.StartsWith("Room"))
-        currentMap = new Map(line[6]);
+        currentRoom = new Room(line[6]);
     else if (line.StartsWith('#') && !inMundane)
         inMundane = true;
     else if (string.IsNullOrWhiteSpace(line))
@@ -22,25 +22,25 @@ foreach (var line in input)
         if (inMundane)
         {
             inMundane = false;
-            currentMap.Discover();
-            maps.Add(currentMap.name, currentMap);
+            currentRoom.Discover();
+            rooms.Add(currentRoom.name, currentRoom);
         }
     }
     else if (!inRecursive && !inMundane)
         inRecursive = true;
 
     if (inRecursive)
-        currentMap.recursive.Add(line);
+        currentRoom.recursive.Add(line);
 
     if (inMundane)
-        currentMap.mundane.Add(line);
+        currentRoom.mundane.Add(line);
 }
-currentMap.Discover();
-maps.Add(currentMap.name, currentMap);
+currentRoom.Discover();
+rooms.Add(currentRoom.name, currentRoom);
 
 Console.WriteLine(answer);
 
-class Map(char name)
+class Room(char name)
 {
     public static readonly int entryIndex = 2;
     public static int[,] deltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
