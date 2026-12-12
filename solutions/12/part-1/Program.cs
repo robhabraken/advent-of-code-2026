@@ -1,4 +1,4 @@
-var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\12\\input.txt");
+var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\12\\input.example");
 
 var answer = 0;
 
@@ -35,13 +35,16 @@ foreach (var line in input)
     if (inMundane)
         currentMap.mundane.Add(line);
 }
+currentMap.Discover();
+maps.Add(currentMap.name, currentMap);
 
 Console.WriteLine(answer);
 
 class Map(char name)
 {
+    public static readonly int entryIndex = 2;
     public static int[,] deltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
-    public static int[,] entries = new int[4, 2] { { 0, 9 }, { 9, 18 }, { 18, 9 }, { 9, 0 } };
+    public static int[,] entries = new int[4, 2] { { 0, entryIndex }, { entryIndex, entryIndex * 2 }, { entryIndex * 2, entryIndex }, { entryIndex, 0 } };
 
     public char name = name;
     public List<string> recursive = [];
