@@ -1,4 +1,4 @@
-var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\12\\input.txt");
+var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\12\\input.example");
 
 var answer = 0;
 
@@ -46,6 +46,8 @@ var map = new Dictionary<(int y, int x, int direction), Node>();
 
 buildGraph();
 
+search();
+
 
 // i think I need to subtract 1 for the first step of my final answer
 Console.WriteLine(answer - 1);
@@ -73,20 +75,28 @@ void buildGraph()
                 var dY = y + Room.DeltaMap[dir, 0];
                 var dX = x + Room.DeltaMap[dir, 1];
 
-                if (dY >= 0 && dY < height && dX >= 0 && dX < width)
+                for (var from = 0; from < 4; from++)
                 {
-                    for (var from = 0; from < 4; from++)
+                    var steps = rooms[currentRoom].stepCount[from, dir];
+                    if (steps > 0)
                     {
-                        var steps = rooms[currentRoom].stepCount[from, dir];
-                        if (steps > 0)
+                        var fromNode = map[(y, x, from)];
+                        if (fromNode != null)
                         {
-                            var fromNode = map[(y, x, from)];
-                            if (fromNode != null)
-                            {
-                                var toNode = map[(dY, dX, (dir + 2) % 4)]; // reversed direction due to target's perspective
-                                if (toNode != null)
-                                    fromNode.neighbors.Add(toNode, steps);
-                            }
+                            Node? toNode = null;
+                            if (dY >= 0 && dY < height && dX >= 0 && dX < width)
+                                toNode = map[(dY, dX, (dir + 2) % 4)]; // reversed direction due to target's perspective
+                            else if (dY < 0 && from != 0)
+                                toNode = map[(y, x, 0)];
+                            else if (dY == height && from != 2)
+                                toNode = map[(y, x, 2)];
+                            else if (dX < 0 && from != 3)
+                                toNode = map[(y, x, 3)];
+                            else if (dX == width && from != 1)
+                                toNode = map[(y, x, 1)];
+
+                            if (toNode != null)
+                                fromNode.neighbors.Add(toNode, steps);
                         }
                     }
                 }
@@ -97,12 +107,36 @@ void buildGraph()
 
 void search()
 {
+    for (var y = 0; y < rooms['T'].recursive.Count; y++)
+    {
+        // found entry point
+        if (map[(y, 0, 3)].neighbors.Count > 0)
+        {
+            Console.WriteLine($"{y},0: {map[(y, 0, 3)].neighbors.Count}");
+            walk([], map[(y, 0, 3)], 0);
+        }
+    }
+}
 
+void walk(List<Node> visited, Node here, long steps)
+{
+    if (visited.Contains(here)) return;
+
+    visited.Add(here);
+
+    if (here.end)
+    {
+        Console.WriteLine ($"Reached the other side of the room in {steps} steps");
+        return;
+    }
+
+    foreach (var neighbor in here.neighbors.Keys)
+        walk([.. visited], neighbor, steps + here.neighbors[neighbor]);
 }
 
 class Room(char name)
 {
-    public static readonly int EntryIndex = 9; // 2 or 9
+    public static readonly int EntryIndex = 2; // 2 or 9
     public static int[,] DeltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
     public static int[,] Entries = new int[4, 2] { { 0, EntryIndex }, { EntryIndex, EntryIndex * 2 }, { EntryIndex * 2, EntryIndex }, { EntryIndex, 0 } };
 
