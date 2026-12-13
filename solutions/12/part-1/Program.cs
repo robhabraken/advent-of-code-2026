@@ -1,4 +1,4 @@
-var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\12\\input.example");
+var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\12\\input.txt");
 
 var answer = 0;
 
@@ -38,13 +38,73 @@ foreach (var line in input)
 currentRoom.Discover();
 rooms.Add(currentRoom.name, currentRoom);
 
-Console.WriteLine(answer);
+// let's first walk from left to right on one map (room T)
+// than recusiveyl expand that once and call that level 1
+// and then just try to loop over that with more levels
+
+var map = new Dictionary<(int y, int x, int direction), Node>();
+
+buildGraph();
+
+
+// i think I need to subtract 1 for the first step of my final answer
+Console.WriteLine(answer - 1);
+
+void buildGraph()
+{
+    var room = rooms['T'];
+    var height = room.recursive.Count;
+    var width = room.recursive[0].Length;
+
+    // create nodes, 4 for each tile (per entry/exit)
+    for (var y = 0; y < height; y++)
+        for (var x = 0; x < width; x++)
+            for (var dir = 0; dir < 4; dir++)
+                map.Add((y, x, dir), new Node(y, x, x == 0 && dir == 3, x == width - 1 && dir == 1));
+
+    // connect neighbords based on 
+    for (var y = 0; y < height; y++)
+    {
+        for (var x = 0; x < width; x++)
+        {
+            var currentRoom = room.recursive[y][x];
+            for (var dir = 0; dir < 4; dir++)
+            {
+                var dY = y + Room.DeltaMap[dir, 0];
+                var dX = x + Room.DeltaMap[dir, 1];
+
+                if (dY >= 0 && dY < height && dX >= 0 && dX < width)
+                {
+                    for (var from = 0; from < 4; from++)
+                    {
+                        var steps = rooms[currentRoom].stepCount[from, dir];
+                        if (steps > 0)
+                        {
+                            var fromNode = map[(y, x, from)];
+                            if (fromNode != null)
+                            {
+                                var toNode = map[(dY, dX, (dir + 2) % 4)]; // reversed direction due to target's perspective
+                                if (toNode != null)
+                                    fromNode.neighbors.Add(toNode, steps);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+ }
+
+void search()
+{
+
+}
 
 class Room(char name)
 {
-    public static readonly int entryIndex = 2;
-    public static int[,] deltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
-    public static int[,] entries = new int[4, 2] { { 0, entryIndex }, { entryIndex, entryIndex * 2 }, { entryIndex * 2, entryIndex }, { entryIndex, 0 } };
+    public static readonly int EntryIndex = 9; // 2 or 9
+    public static int[,] DeltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
+    public static int[,] Entries = new int[4, 2] { { 0, EntryIndex }, { EntryIndex, EntryIndex * 2 }, { EntryIndex * 2, EntryIndex }, { EntryIndex, 0 } };
 
     public char name = name;
     public List<string> recursive = [];
@@ -55,7 +115,7 @@ class Room(char name)
     public void Discover()
     {
         for (var entry = 0; entry < 4; entry++)
-            Traverse([], entry, entries[entry, 0], entries[entry, 1]);
+            Traverse([], entry, Entries[entry, 0], Entries[entry, 1]);
     }
     
     public void Traverse(List<int> visited, int entry, int y, int x)
@@ -68,7 +128,7 @@ class Room(char name)
 
         if (visited.Count > 1)
             for (var exit = 0; exit < 4; exit++)
-                if (entries[exit, 0] == y && entries[exit, 1] == x)
+                if (Entries[exit, 0] == y && Entries[exit, 1] == x)
                 {
                     stepCount[entry, exit] = visited.Count;
                     return;
@@ -76,11 +136,26 @@ class Room(char name)
 
         for (var dir = 0; dir < 4; dir++)
         {
-            var dY = y + deltaMap[dir, 0];
-            var dX = x + deltaMap[dir, 1];
+            var dY = y + DeltaMap[dir, 0];
+            var dX = x + DeltaMap[dir, 1];
 
             if (dY >= 0 && dY < mundane.Count && dX >= 0 && dX < mundane[0].Length && mundane[dY][dX].Equals('.'))
                 Traverse([.. visited], entry, dY, dX);
         }
     }
+}
+
+class Node(int y, int x, bool start, bool end)
+{
+    public int y = y;
+    public int x = x;
+
+    public bool start = start;
+    public bool end = end;
+
+    public int? minCostToStart;
+    public bool visited;
+    public Node nearestToStart;
+
+    public Dictionary<Node, int> neighbors = [];
 }
