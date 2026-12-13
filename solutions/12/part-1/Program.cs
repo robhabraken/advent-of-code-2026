@@ -43,10 +43,19 @@ foreach (var room in rooms.Values)
 
 // TODO: recursive expension
 
+// my first recurisve graph know the answers of the base level
+// now, I am going to traverse the same 5x5 grid (T), but instead, don't use the mundane map, but the recursiveStepCount to traverse
+// then again, to the same, but swap out the recursiveStepCount with the other level
+
+for (var level = 1; level <= 8; level++)
+    foreach (var room in rooms.Values)
+        room.BuildExpansionGraph(rooms, level);
+
 // i think I need to subtract 1 for the first step of my final answer
 // because all other rooms connected strep through to the next room and that's one step
 // while the last room on the right ends _in_ the last room, so that's on less than all rooms inbetween
-Console.WriteLine(answer - 1);
+Console.WriteLine(rooms['T'].recursiveStepCount[3, 1, 8] - 1);
+
 
 
 
@@ -61,7 +70,7 @@ class Room(char name)
     public List<string> mundane = [];
 
     public int[,] mundaneStepCount = new int[4, 4];
-    public int[,] recursiveStepCount = new int[4, 4];
+    public long[,,] recursiveStepCount = new long[4, 4, 9];
 
     public void DiscoverMundaneMap()
     {
@@ -165,7 +174,7 @@ class Room(char name)
         }
     }
 
-    public void TraverseRecursive(List<Node> visited, Node here, int steps)
+    public void TraverseRecursive(List<Node> visited, Node here, long steps)
     {
         if (visited.Contains(here)) return;
 
@@ -185,12 +194,110 @@ class Room(char name)
                     to = entry;
             }
 
-            recursiveStepCount[from, to] = steps;
+            recursiveStepCount[from, to, 0] = steps;
             return;
         }
 
         foreach (var neighbor in here.neighbors.Keys)
             TraverseRecursive([.. visited], neighbor, steps + here.neighbors[neighbor]);
+    }
+
+    public void BuildExpansionGraph(Dictionary<char, Room> allRooms, int level)
+    {
+        var height = recursive.Count;
+        var width = recursive[0].Length;
+        var map = new Dictionary<(int y, int x, int direction), Node>();
+
+        // create nodes, 4 for each tile (per entry/exit)
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+                for (var dir = 0; dir < 4; dir++)
+                    map.Add((y, x, dir), new Node(y, x,
+                        (y == 0 && dir == 0) || (x == width - 1 && dir == 1) || (y == height - 1 && dir == 2) || (x == 0 && dir == 3)));
+
+        // connect neighbords based on if we can reach an exit
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var currentRoom = recursive[y][x];
+                for (var dir = 0; dir < 4; dir++)
+                {
+                    var dY = y + DeltaMap[dir, 0];
+                    var dX = x + DeltaMap[dir, 1];
+
+                    for (var from = 0; from < 4; from++)
+                    {
+                        var steps = allRooms[currentRoom].recursiveStepCount[from, dir, level - 1];
+                        if (steps > 0)
+                        {
+                            var fromNode = map[(y, x, from)];
+                            if (fromNode != null)
+                            {
+                                Node? toNode = null;
+                                if (dY >= 0 && dY < height && dX >= 0 && dX < width)
+                                    toNode = map[(dY, dX, (dir + 2) % 4)]; // reversed direction due to target's perspective
+                                else if (dY < 0 && from != 0)
+                                    toNode = map[(y, x, 0)];
+                                else if (dY == height && from != 2)
+                                    toNode = map[(y, x, 2)];
+                                else if (dX < 0 && from != 3)
+                                    toNode = map[(y, x, 3)];
+                                else if (dX == width && from != 1)
+                                    toNode = map[(y, x, 1)];
+
+                                if (toNode != null)
+                                    fromNode.neighbors.Add(toNode, steps);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // discover possible routes from one edge to the other
+        for (var entry = 0; entry < 4; entry++)
+        {
+            var y = Entries[entry, 0];
+            var x = Entries[entry, 1];
+
+            if (y == 0 && map[(y, x, 0)].neighbors.Count > 0)
+                TraverseExpansion([], map[(y, x, 0)], 0, level);
+            else if (x == width - 1 && map[(y, x, 1)].neighbors.Count > 0)
+                TraverseExpansion([], map[(y, x, 1)], 0, level);
+            else if (y == height - 1 && map[(y, x, 2)].neighbors.Count > 0)
+                TraverseExpansion([], map[(y, x, 2)], 0, level);
+            else if (x == 0 && map[(y, x, 3)].neighbors.Count > 0)
+                TraverseExpansion([], map[(y, x, 3)], 0, level);
+        }
+    }
+
+    public void TraverseExpansion(List<Node> visited, Node here, long steps, int level)
+    {
+        if (visited.Contains(here)) return;
+
+        visited.Add(here);
+
+        if (here.edge && !visited[0].Equals(here))
+        {
+            int from = -1, to = -1;
+            for (var entry = 0; entry < 4; entry++)
+            {
+                var y = Entries[entry, 0];
+                var x = Entries[entry, 1];
+
+                if (visited[0].y == y && visited[0].x == x)
+                    from = entry;
+                else if (here.y == y && here.x == x)
+                    to = entry;
+            }
+
+            recursiveStepCount[from, to, level] = steps;
+            return;
+        }
+
+        foreach (var neighbor in here.neighbors.Keys)
+            TraverseExpansion([.. visited], neighbor, steps + here.neighbors[neighbor], level);
     }
 }
 
@@ -201,5 +308,5 @@ class Node(int y, int x, bool edge)
 
     public bool edge = edge;
 
-    public Dictionary<Node, int> neighbors = [];
+    public Dictionary<Node, long> neighbors = [];
 }
