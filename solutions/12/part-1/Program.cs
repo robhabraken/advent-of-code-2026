@@ -1,4 +1,4 @@
-var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\12\\input.example");
+var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\12\\input.txt");
 
 var answer = 0;
 
@@ -38,31 +38,29 @@ foreach (var line in input)
 currentRoom.Discover();
 rooms.Add(currentRoom.name, currentRoom);
 
-// let's first walk from left to right on one map (room T)
-// than recusiveyl expand that once and call that level 1
-// and then just try to loop over that with more levels
-
-var map = new Dictionary<(int y, int x, int direction), Node>();
-
-buildGraph();
-
-search();
+foreach (var room in rooms.Values)
+{
+    Console.WriteLine($"Building graph and find routes for room '{room.name}'");
+    buildGraph(room);
+    Console.WriteLine();
+}
 
 
 // i think I need to subtract 1 for the first step of my final answer
 Console.WriteLine(answer - 1);
 
-void buildGraph()
+void buildGraph(Room room)
 {
-    var room = rooms['T'];
     var height = room.recursive.Count;
     var width = room.recursive[0].Length;
+    var map = new Dictionary<(int y, int x, int direction), Node>();
 
     // create nodes, 4 for each tile (per entry/exit)
     for (var y = 0; y < height; y++)
         for (var x = 0; x < width; x++)
             for (var dir = 0; dir < 4; dir++)
-                map.Add((y, x, dir), new Node(y, x, x == 0 && dir == 3, x == width - 1 && dir == 1));
+                map.Add((y, x, dir), new Node(y, x, 
+                    (y == 0 && dir == 0) || (x == width - 1 && dir == 1) || (y == height - 1 && dir == 2) || (x == 0 && dir == 3)));
 
     // connect neighbords based on 
     for (var y = 0; y < height; y++)
@@ -103,17 +101,20 @@ void buildGraph()
             }
         }
     }
- }
 
-void search()
-{
-    for (var y = 0; y < rooms['T'].recursive.Count; y++)
+    // discover possible routes from one edge to the other
+    for (var y = 0; y < height; y++)
     {
-        // found entry point
-        if (map[(y, 0, 3)].neighbors.Count > 0)
+        for (var x = 0; x < width; x++)
         {
-            Console.WriteLine($"{y},0: {map[(y, 0, 3)].neighbors.Count}");
-            walk([], map[(y, 0, 3)], 0);
+            if (y == 0 && map[(y, x, 0)].neighbors.Count > 0)
+                walk([], map[(y, x, 0)], 0);
+            else if (x == width - 1 && map[(y, x, 1)].neighbors.Count > 0)
+                walk([], map[(y, x, 1)], 0);
+            else if (y == height - 1 && map[(y, x, 2)].neighbors.Count > 0)
+                walk([], map[(y, x, 2)], 0);
+            else if (x == 0 && map[(y, x, 3)].neighbors.Count > 0)
+                walk([], map[(y, x, 3)], 0);
         }
     }
 }
@@ -124,9 +125,9 @@ void walk(List<Node> visited, Node here, long steps)
 
     visited.Add(here);
 
-    if (here.end)
+    if (here.edge && !visited[0].Equals(here))
     {
-        Console.WriteLine ($"Reached the other side of the room in {steps} steps");
+        Console.WriteLine ($"Started at {visited[0].y},{visited[0].x} and reached {here.y},{here.x} in {steps} steps");
         return;
     }
 
@@ -136,7 +137,7 @@ void walk(List<Node> visited, Node here, long steps)
 
 class Room(char name)
 {
-    public static readonly int EntryIndex = 2; // 2 or 9
+    public static readonly int EntryIndex = 9; // 2 or 9
     public static int[,] DeltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
     public static int[,] Entries = new int[4, 2] { { 0, EntryIndex }, { EntryIndex, EntryIndex * 2 }, { EntryIndex * 2, EntryIndex }, { EntryIndex, 0 } };
 
@@ -179,17 +180,16 @@ class Room(char name)
     }
 }
 
-class Node(int y, int x, bool start, bool end)
+class Node(int y, int x, bool edge)
 {
     public int y = y;
     public int x = x;
 
-    public bool start = start;
-    public bool end = end;
+    public bool edge = edge;
 
-    public int? minCostToStart;
-    public bool visited;
-    public Node nearestToStart;
+    //public int? minCostToStart;
+    //public bool visited;
+    //public Node nearestToStart;
 
     public Dictionary<Node, int> neighbors = [];
 }
