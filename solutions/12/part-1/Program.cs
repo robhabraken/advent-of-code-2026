@@ -22,7 +22,7 @@ foreach (var line in input)
         if (inMundane)
         {
             inMundane = false;
-            currentRoom.Discover();
+            currentRoom.DiscoverMundaneMap();
             rooms.Add(currentRoom.name, currentRoom);
         }
     }
@@ -35,105 +35,20 @@ foreach (var line in input)
     if (inMundane)
         currentRoom.mundane.Add(line);
 }
-currentRoom.Discover();
+currentRoom.DiscoverMundaneMap();
 rooms.Add(currentRoom.name, currentRoom);
 
 foreach (var room in rooms.Values)
-{
-    Console.WriteLine($"Building graph and find routes for room '{room.name}'");
-    buildGraph(room);
-    Console.WriteLine();
-}
+    room.BuildRecursiveModeGraph(rooms);
 
+// TODO: recursive expension
 
 // i think I need to subtract 1 for the first step of my final answer
+// because all other rooms connected strep through to the next room and that's one step
+// while the last room on the right ends _in_ the last room, so that's on less than all rooms inbetween
 Console.WriteLine(answer - 1);
 
-void buildGraph(Room room)
-{
-    var height = room.recursive.Count;
-    var width = room.recursive[0].Length;
-    var map = new Dictionary<(int y, int x, int direction), Node>();
 
-    // create nodes, 4 for each tile (per entry/exit)
-    for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
-            for (var dir = 0; dir < 4; dir++)
-                map.Add((y, x, dir), new Node(y, x, 
-                    (y == 0 && dir == 0) || (x == width - 1 && dir == 1) || (y == height - 1 && dir == 2) || (x == 0 && dir == 3)));
-
-    // connect neighbords based on 
-    for (var y = 0; y < height; y++)
-    {
-        for (var x = 0; x < width; x++)
-        {
-            var currentRoom = room.recursive[y][x];
-            for (var dir = 0; dir < 4; dir++)
-            {
-                var dY = y + Room.DeltaMap[dir, 0];
-                var dX = x + Room.DeltaMap[dir, 1];
-
-                for (var from = 0; from < 4; from++)
-                {
-                    var steps = rooms[currentRoom].stepCount[from, dir];
-                    if (steps > 0)
-                    {
-                        var fromNode = map[(y, x, from)];
-                        if (fromNode != null)
-                        {
-                            Node? toNode = null;
-                            if (dY >= 0 && dY < height && dX >= 0 && dX < width)
-                                toNode = map[(dY, dX, (dir + 2) % 4)]; // reversed direction due to target's perspective
-                            else if (dY < 0 && from != 0)
-                                toNode = map[(y, x, 0)];
-                            else if (dY == height && from != 2)
-                                toNode = map[(y, x, 2)];
-                            else if (dX < 0 && from != 3)
-                                toNode = map[(y, x, 3)];
-                            else if (dX == width && from != 1)
-                                toNode = map[(y, x, 1)];
-
-                            if (toNode != null)
-                                fromNode.neighbors.Add(toNode, steps);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // discover possible routes from one edge to the other
-    for (var y = 0; y < height; y++)
-    {
-        for (var x = 0; x < width; x++)
-        {
-            if (y == 0 && map[(y, x, 0)].neighbors.Count > 0)
-                walk([], map[(y, x, 0)], 0);
-            else if (x == width - 1 && map[(y, x, 1)].neighbors.Count > 0)
-                walk([], map[(y, x, 1)], 0);
-            else if (y == height - 1 && map[(y, x, 2)].neighbors.Count > 0)
-                walk([], map[(y, x, 2)], 0);
-            else if (x == 0 && map[(y, x, 3)].neighbors.Count > 0)
-                walk([], map[(y, x, 3)], 0);
-        }
-    }
-}
-
-void walk(List<Node> visited, Node here, long steps)
-{
-    if (visited.Contains(here)) return;
-
-    visited.Add(here);
-
-    if (here.edge && !visited[0].Equals(here))
-    {
-        Console.WriteLine ($"Started at {visited[0].y},{visited[0].x} and reached {here.y},{here.x} in {steps} steps");
-        return;
-    }
-
-    foreach (var neighbor in here.neighbors.Keys)
-        walk([.. visited], neighbor, steps + here.neighbors[neighbor]);
-}
 
 class Room(char name)
 {
@@ -145,15 +60,16 @@ class Room(char name)
     public List<string> recursive = [];
     public List<string> mundane = [];
 
-    public int[,] stepCount = new int[4, 4];
+    public int[,] mundaneStepCount = new int[4, 4];
+    public int[,] recursiveStepCount = new int[4, 4];
 
-    public void Discover()
+    public void DiscoverMundaneMap()
     {
         for (var entry = 0; entry < 4; entry++)
-            Traverse([], entry, Entries[entry, 0], Entries[entry, 1]);
+            TraverseMundane([], entry, Entries[entry, 0], Entries[entry, 1]);
     }
     
-    public void Traverse(List<int> visited, int entry, int y, int x)
+    public void TraverseMundane(List<int> visited, int entry, int y, int x)
     {
         var index = y * mundane.Count + x;
 
@@ -165,7 +81,7 @@ class Room(char name)
             for (var exit = 0; exit < 4; exit++)
                 if (Entries[exit, 0] == y && Entries[exit, 1] == x)
                 {
-                    stepCount[entry, exit] = visited.Count;
+                    mundaneStepCount[entry, exit] = visited.Count;
                     return;
                 }
 
@@ -175,8 +91,106 @@ class Room(char name)
             var dX = x + DeltaMap[dir, 1];
 
             if (dY >= 0 && dY < mundane.Count && dX >= 0 && dX < mundane[0].Length && mundane[dY][dX].Equals('.'))
-                Traverse([.. visited], entry, dY, dX);
+                TraverseMundane([.. visited], entry, dY, dX);
         }
+    }
+
+    public void BuildRecursiveModeGraph(Dictionary<char, Room> allRooms)
+    {
+        var height = recursive.Count;
+        var width = recursive[0].Length;
+        var map = new Dictionary<(int y, int x, int direction), Node>();
+
+        // create nodes, 4 for each tile (per entry/exit)
+        for (var y = 0; y < height; y++)
+            for (var x = 0; x < width; x++)
+                for (var dir = 0; dir < 4; dir++)
+                    map.Add((y, x, dir), new Node(y, x,
+                        (y == 0 && dir == 0) || (x == width - 1 && dir == 1) || (y == height - 1 && dir == 2) || (x == 0 && dir == 3)));
+
+        // connect neighbords based on if we can reach an exit
+        for (var y = 0; y < height; y++)
+        {
+            for (var x = 0; x < width; x++)
+            {
+                var currentRoom = recursive[y][x];
+                for (var dir = 0; dir < 4; dir++)
+                {
+                    var dY = y + DeltaMap[dir, 0];
+                    var dX = x + DeltaMap[dir, 1];
+
+                    for (var from = 0; from < 4; from++)
+                    {
+                        var steps = allRooms[currentRoom].mundaneStepCount[from, dir];
+                        if (steps > 0)
+                        {
+                            var fromNode = map[(y, x, from)];
+                            if (fromNode != null)
+                            {
+                                Node? toNode = null;
+                                if (dY >= 0 && dY < height && dX >= 0 && dX < width)
+                                    toNode = map[(dY, dX, (dir + 2) % 4)]; // reversed direction due to target's perspective
+                                else if (dY < 0 && from != 0)
+                                    toNode = map[(y, x, 0)];
+                                else if (dY == height && from != 2)
+                                    toNode = map[(y, x, 2)];
+                                else if (dX < 0 && from != 3)
+                                    toNode = map[(y, x, 3)];
+                                else if (dX == width && from != 1)
+                                    toNode = map[(y, x, 1)];
+
+                                if (toNode != null)
+                                    fromNode.neighbors.Add(toNode, steps);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // discover possible routes from one edge to the other
+        for (var entry = 0; entry < 4; entry++)
+        {
+            var y = Entries[entry, 0];
+            var x = Entries[entry, 1];
+
+            if (y == 0 && map[(y, x, 0)].neighbors.Count > 0)
+                TraverseRecursive([], map[(y, x, 0)], 0);
+            else if (x == width - 1 && map[(y, x, 1)].neighbors.Count > 0)
+                TraverseRecursive([], map[(y, x, 1)], 0);
+            else if (y == height - 1 && map[(y, x, 2)].neighbors.Count > 0)
+                TraverseRecursive([], map[(y, x, 2)], 0);
+            else if (x == 0 && map[(y, x, 3)].neighbors.Count > 0)
+                TraverseRecursive([], map[(y, x, 3)], 0);
+        }
+    }
+
+    public void TraverseRecursive(List<Node> visited, Node here, int steps)
+    {
+        if (visited.Contains(here)) return;
+
+        visited.Add(here);
+
+        if (here.edge && !visited[0].Equals(here))
+        {
+            int from = -1, to = -1;
+            for (var entry = 0; entry < 4; entry++)
+            {
+                var y = Entries[entry, 0];
+                var x = Entries[entry, 1];
+
+                if (visited[0].y == y && visited[0].x == x)
+                    from = entry;
+                else if (here.y == y && here.x == x)
+                    to = entry;
+            }
+
+            recursiveStepCount[from, to] = steps;
+            return;
+        }
+
+        foreach (var neighbor in here.neighbors.Keys)
+            TraverseRecursive([.. visited], neighbor, steps + here.neighbors[neighbor]);
     }
 }
 
@@ -186,10 +200,6 @@ class Node(int y, int x, bool edge)
     public int x = x;
 
     public bool edge = edge;
-
-    //public int? minCostToStart;
-    //public bool visited;
-    //public Node nearestToStart;
 
     public Dictionary<Node, int> neighbors = [];
 }
