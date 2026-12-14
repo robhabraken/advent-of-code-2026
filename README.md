@@ -1,5 +1,5 @@
 # Advent of Code 2026
-My solutions to the Advent of Code puzzles for the 2026 edition, written in C#. I did not use AI in any form to solve these puzzles, contrary to my daily work as a software engineer.
+My solutions to the Advent of Code puzzles for the 2026 edition, written in C#. I did not use AI to solve these puzzles, contrary to my daily work as a software engineer.
 
 | AoC Puzzle | Part one | Part two | P1 metrics | P2 metrics |
 | :-- | --: | --: | :--: | :--: |
