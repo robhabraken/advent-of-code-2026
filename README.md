@@ -14,8 +14,8 @@ My solutions to the Advent of Code puzzles for the 2026 edition, written in C#. 
 | [Day 9: Peaceful Parlor](./solutions/09/) | 9.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 9.2 | | |
 | [Day 10: Icy Expanse](./solutions/10/) | 10.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 10.2 | | |
 | [Day 11: Sprawling Warehouse](./solutions/11/) | 11.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 11.2 | | |
-| [Day 12: Unfathomable Workshop](./solutions/12/) | 12.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | | <sub>160 LoC / 125.7 ms</sub> | N/a |
-| Total runtime |  |  |  | <sub>415 LoC / 234.28186 ms</sub> |
+| [Day 12: Unfathomable Workshop](./solutions/12/) | 12.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | | <sub>160 LoC / 125.7 ms</sub> | <sub>N/a</sub> |
+| Total runtime |  |  |  | <sub>415 LoC / 234.3 ms</sub> |
 
 ### Performance metrics
 
