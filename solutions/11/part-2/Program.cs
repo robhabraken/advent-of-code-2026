@@ -82,18 +82,6 @@ class Instruction
             value = long.Parse(elements[0]);
     }
 
-    public long Apply(long acc)
-    {
-        if (conditional &&
-            ((conditionOperator.Equals('<') && acc >= conditionValue) ||
-                (conditionOperator.Equals('>') && acc <= conditionValue)))
-            return acc;
-        else if (add)
-            return acc + value;
-        else
-            return value - acc;
-    }
-
     public List<Range> Reverse(Range acc)
     {
         var resultSet = new List<Range>();
