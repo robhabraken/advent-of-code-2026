@@ -17,7 +17,7 @@ foreach (var instruction in instructions)
             newRangeList.Add(range);
     }
 
-    locationIdRanges = [.. newRangeList];
+    locationIdRanges = newRangeList;
     
     if (instruction.conditional)
         locationIdRanges = mergeRanges(locationIdRanges);

@@ -13,9 +13,9 @@ My solutions to the Advent of Code puzzles for the 2026 edition, written in C#. 
 | [Day 8: Word Pass](./solutions/08/) | 8.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 8.2 <img src="https://www.robhabraken.nl/img/green-yellow.png" title="Solved myself, looked up the triangular number formula and quadratic equation solving"> | <sub>14 LoC / 26.40 μs</sub> | <sub>20 LoC / 1.860 μs</sub> |
 | [Day 9: Peaceful Parlor](./solutions/09/) | 9.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 9.2 | | |
 | [Day 10: Icy Expanse](./solutions/10/) | 10.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 10.2 | | |
-| [Day 11: Sprawling Warehouse](./solutions/11/) | 11.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 11.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>42 LoC / 43.08 μs</sub> | <sub>136 LoC / 274.4 ms</sub> |
+| [Day 11: Sprawling Warehouse](./solutions/11/) | 11.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 11.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>42 LoC / 43.08 μs</sub> | <sub>123 LoC / 259.6 ms</sub> |
 | [Day 12: Unfathomable Workshop](./solutions/12/) | 12.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | | <sub>160 LoC / 125.7 ms</sub> | <sub>N/a</sub> |
-| Total runtime |  |  |  | <sub>551 LoC / 508.7 ms</sub> |
+| Total runtime |  |  |  | <sub>538 LoC / 493.9 ms</sub> |
 
 ### Performance metrics
 
