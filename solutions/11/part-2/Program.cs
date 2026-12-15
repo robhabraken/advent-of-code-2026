@@ -1,8 +1,9 @@
-var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\11\\input.example");
+var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\11\\input.txt");
 
 var instructionCounter = 0;
 
 var pi = 2026L;
+var piRange = new Range(2026, 2026);
 var instructions = new List<Instruction>();
 
 foreach (var line in input)
@@ -10,52 +11,110 @@ foreach (var line in input)
 instructions.Reverse();
 
 var locationIDs = new HashSet<long>() { pi };
+var locationIdRanges = new List<Range>() { piRange };
 foreach (var instruction in instructions)
 {
     Console.WriteLine(++instructionCounter);
 
-    var newList = new HashSet<long>();
-    foreach (var acc in locationIDs)
+    //// start test
+    //var newList = new HashSet<long>();
+    //foreach (var acc in locationIDs)
+    //{
+    //    var discover = instruction.Reverse(acc);
+    //    foreach (var test in discover)
+    //        newList.Add(test);
+    //}
+
+    //locationIDs = [.. newList];
+    //// end test
+
+    var newRangeList = new List<Range>();
+    foreach (var acc in locationIdRanges)
     {
         var discover = instruction.Reverse(acc);
         foreach (var test in discover)
-            newList.Add(test);
+            newRangeList.Add(test);
     }
 
-    locationIDs = [.. newList];
+    locationIdRanges = [.. newRangeList];
+    
+    if (instruction.conditional)
+    {
+        locationIdRanges = mergeRanges(locationIdRanges);
+    }
 
-    Console.WriteLine($"number of IDs: {locationIDs.Count}");
+    //// test start
+    //foreach (var range in locationIdRanges)
+    //{
+    //    for (var r = range.from; r <= range.to; r++)
+    //    {
+    //        if (!locationIDs.Contains(r))
+    //            Console.WriteLine($"Range algo found one item too many: {r} on rule {instruction.value}, {instruction.conditional}, {instruction.conditionValue}");
+    //    }
+    //}
+    //foreach (var loc in locationIDs)
+    //{
+    //    var found = false;
+    //    foreach (var range in locationIdRanges)
+    //    {
+    //        if (range.from <= loc && range.to >= loc)
+    //        {
+    //            found = true; break;
+    //        }
+    //    }
 
-    foreach (var l in locationIDs)
-        Console.Write($"{l} ");
-    Console.WriteLine();
-    Console.WriteLine();
+    //    if (!found)
+    //        Console.WriteLine($"Range algo found one item too few: {loc} on rule {instruction.value}, {instruction.conditional}, {instruction.conditionValue}");
+    //}
+    //// end test
+
+    // Console.WriteLine($"number of IDs: {locationIDs.Count}");
+
+    //foreach (var l in locationIDs)
+    //    Console.Write($"{l} ");
+    //Console.WriteLine();
+
+    //foreach (var r in locationIdRanges)
+    //{
+    //    Console.WriteLine($"{r.from} - {r.to}");
+    //}
 }
 
-Console.WriteLine();
-Console.WriteLine(locationIDs.Count);
-
-class Range(long from, long to)
+var counter = 0L;
+foreach (var range in locationIdRanges)
 {
-    public long from = from;
-    public long to = to;
+    //Console.WriteLine($"{range.from} > {range.to} = {Math.Abs(range.to - range.from) + 1}");
+    counter += Math.Abs(range.to - range.from) + 1;
+}
 
-    public static List<Range> ApplyInstruction(Range r, Instruction i)
+//Console.WriteLine();
+//Console.WriteLine(locationIDs.Count);
+Console.WriteLine(counter);
+
+// refactor
+static List<Range> mergeRanges(List<Range> ranges)
+{
+    var sorted = ranges.OrderBy(r => r.from).ToList();
+
+    var merged = new List<Range> { sorted[0] };
+
+    for (var i = 1; i < sorted.Count; i++)
     {
-        var newRanges = new List<Range>();
+        var current = sorted[i];
+        var lastMerged = merged[^1];
 
-        if (!i.conditional)
+        if (current.from <= lastMerged.to + 1)
         {
-            newRanges.Add(new Range(i.Reverse(r.from)[0], i.Reverse(r.to)[0]));
+            if (current.to > lastMerged.to)
+                lastMerged.to = current.to;
         }
         else
         {
-            // if contiditionalvalue equals the input we keep it
-            // if applying it drops it 
+            merged.Add(current);
         }
-
-        return newRanges;
     }
+
+    return merged;
 }
 
 class Instruction
@@ -99,29 +158,104 @@ class Instruction
             return value - acc;
     }
 
-    public List<long> Reverse(long acc)
+    //public List<long> Reverse(long acc)     // method to be deleted once the range function works properly
+    //{
+    //    var resultSet = new List<long>();
+
+    //    long newValue;
+    //    if (add)
+    //        newValue = acc - value;
+    //    else
+    //        newValue = value - acc;
+
+    //    if (!conditional)
+    //        resultSet.Add(newValue);
+    //    else
+    //    {
+    //        if ((conditionOperator.Equals('<') && newValue < conditionValue) ||
+    //            (conditionOperator.Equals('>') && newValue > conditionValue))
+    //            resultSet.Add(newValue);
+
+    //        if ((conditionOperator.Equals('<') && acc >= conditionValue) ||
+    //            (conditionOperator.Equals('>') && acc <= conditionValue))
+    //            resultSet.Add(acc);
+    //    }
+
+    //    return resultSet;
+    //}
+
+    public List<Range> Reverse(Range acc)
     {
-        var resultSet = new List<long>();
+        var resultSet = new List<Range>();
 
-        long newValue;
+        var previousAcc = new Range(0, 0);
         if (add)
-            newValue = acc - value;
-        else
-            newValue = value - acc;
-
-        if (!conditional)
-            resultSet.Add(newValue);
+        {
+            previousAcc.from = acc.from - value;
+            previousAcc.to = acc.to - value;
+        }
         else
         {
-            if ((conditionOperator.Equals('<') && newValue < conditionValue) ||
-                (conditionOperator.Equals('>') && newValue > conditionValue))
-                resultSet.Add(newValue);
+            previousAcc.from = value - acc.from;
+            previousAcc.to = value - acc.to;
+        }
+        previousAcc.Sort();
 
-            if ((conditionOperator.Equals('<') && acc >= conditionValue) ||
-                (conditionOperator.Equals('>') && acc <= conditionValue))
+        if (!conditional)
+            resultSet.Add(previousAcc);
+        else
+        {
+            // if the previous acc range completely satisfied the condition, transform the entire range
+            if (((conditionOperator.Equals('<') && previousAcc.from < conditionValue) ||
+                 (conditionOperator.Equals('>') && previousAcc.from > conditionValue)) &&
+                ((conditionOperator.Equals('<') && previousAcc.to < conditionValue) ||
+                 (conditionOperator.Equals('>') && previousAcc.to > conditionValue)))
+                resultSet.Add(previousAcc);
+
+            // if the acc range didn't satisfy the condition at all, the range stays the same
+            if (((conditionOperator.Equals('<') && acc.from >= conditionValue) ||
+                 (conditionOperator.Equals('>') && acc.from <= conditionValue)) &&
+                ((conditionOperator.Equals('<') && acc.to >= conditionValue) ||
+                 (conditionOperator.Equals('>') && acc.to <= conditionValue)))
                 resultSet.Add(acc);
+
+            // if the previous range fell around the condition, split up the range
+            if (previousAcc.from <= conditionValue && previousAcc.to >= conditionValue)
+            {
+                if (conditionOperator.Equals('<'))
+                {
+                    if (previousAcc.from <= conditionValue - 1)
+                        resultSet.Add(new Range(previousAcc.from, conditionValue - 1));
+                    if (conditionValue <= acc.to)
+                        resultSet.Add(new Range(conditionValue, acc.to));
+                }
+                else if (conditionOperator.Equals('>'))
+                {
+                    if (acc.from <= conditionValue)
+                        resultSet.Add(new Range(acc.from, conditionValue));
+                    if (conditionValue + 1 <= previousAcc.to)
+                        resultSet.Add(new Range(conditionValue + 1, previousAcc.to));
+                }
+            }
         }
 
+        foreach (var range in resultSet)
+            range.Sort();
+
         return resultSet;
+    }
+}
+
+class Range(long from, long to)
+{
+    public long from = from;
+    public long to = to;
+
+    public void Sort()
+    {
+        if (from > to)
+        {
+            (from, to) = (to, from);
+        }
     }
 }
