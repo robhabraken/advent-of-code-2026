@@ -110,7 +110,13 @@ class Instruction
                  (conditionOperator.Equals('>') && previousAcc.to > conditionValue)))
                 resultSet.Add(previousAcc);
 
-            // if the acc range didn't satisfy the condition at all, the range stays the same
+            // else if the previous range partially satisfied the condition, split up the range to keep the part that did
+            else if (conditionOperator.Equals('<') && previousAcc.from <= conditionValue - 1)
+                resultSet.Add(new Range(previousAcc.from, conditionValue - 1));
+            else if (conditionOperator.Equals('>') && conditionValue + 1 <= previousAcc.to)
+                resultSet.Add(new Range(conditionValue + 1, previousAcc.to));
+
+            // if the acc range doesn't satisfy the condition at all, that range stays (the same)
             if (((conditionOperator.Equals('<') && acc.from >= conditionValue) ||
                  (conditionOperator.Equals('>') && acc.from <= conditionValue)) &&
                 ((conditionOperator.Equals('<') && acc.to >= conditionValue) ||
@@ -122,25 +128,6 @@ class Instruction
                 resultSet.Add(new Range(conditionValue, acc.to));
             else if (conditionOperator.Equals('>') && acc.from <= conditionValue)
                 resultSet.Add(new Range(acc.from, conditionValue));
-
-            // if the previous range fell around the condition, split up the range
-            if (previousAcc.from <= conditionValue && previousAcc.to >= conditionValue)
-            {
-                if (conditionOperator.Equals('<'))
-                {
-                    if (previousAcc.from <= conditionValue - 1)
-                        resultSet.Add(new Range(previousAcc.from, conditionValue - 1));
-                    if (conditionValue <= acc.to)
-                        resultSet.Add(new Range(conditionValue, acc.to));
-                }
-                else if (conditionOperator.Equals('>'))
-                {
-                    if (acc.from <= conditionValue)
-                        resultSet.Add(new Range(acc.from, conditionValue));
-                    if (conditionValue + 1 <= previousAcc.to)
-                        resultSet.Add(new Range(conditionValue + 1, previousAcc.to));
-                }
-            }
         }
 
         return resultSet;
