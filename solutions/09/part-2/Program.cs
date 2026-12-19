@@ -2,134 +2,104 @@ var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-i
 
 var deltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
 
-long printTime = 0;
-
 var map = new char[input.Length, input[0].Length];
 for (var y = 0; y < input.Length; y++)
     for (var x = 0; x < input[0].Length; x++)
         map[y, x] = input[y][x];
 
-solveKnown();
+HashSet<char>[,] options;
+List<(int y1, int x1, int y2, int x2)> connections;
+bool[,] discovered;
+Queue<(List<int> visited, int y, int x)> traverseQueue;
+Dictionary<int, Node> nodes;
 
-var options = new HashSet<char>[input.Length, input[0].Length];
-prepareOptions();
-deduceOptions(map, options);
-
-// connect ends
-var connections = new List<(int y1, int x1, int y2, int x2)>();
-var discovered = new bool[input.Length, input[0].Length];
-var walkSureQueue = new Queue<(List<int> visited, int y, int x)>();
-for (var y = 0; y < input.Length; y++)
-    for (var x = 0; x < input[0].Length; x++)
-        if (!map[y, x].Equals('.') && !discovered[y, x])
-        {
-            walkSurePaths([], y, x);
-
-            while (walkSureQueue.Count > 0)
-            {
-                var item = walkSureQueue.Dequeue();
-                walkSurePaths(item.visited, item.y, item.x);
-            }
-        }
-
-// build condensed graph
-var nodes = new Dictionary<int, Node>();
-buildCondensedGraph();
-
-while (removeLoops())
+do
 {
-    for (var y = 0; y < input.Length; y++)
-        for (var x = 0; x < input[0].Length; x++)
-            if (options[y, x].Count == 1)
-                map[y, x] = options[y, x].First();
-
-    solveKnown();
-
+    deduceShapes();
     prepareOptions();
-    deduceOptions(map, options);
+    deduceOptions();
 
     connections = [];
     discovered = new bool[input.Length, input[0].Length];
-    walkSureQueue = new Queue<(List<int> visited, int y, int x)>();
+    traverseQueue = new Queue<(List<int> visited, int y, int x)>();
     for (var y = 0; y < input.Length; y++)
         for (var x = 0; x < input[0].Length; x++)
             if (!map[y, x].Equals('.') && !discovered[y, x])
             {
-                walkSurePaths([], y, x);
+                traversePaths([], y, x);
 
-                while (walkSureQueue.Count > 0)
+                while (traverseQueue.Count > 0)
                 {
-                    var item = walkSureQueue.Dequeue();
-                    walkSurePaths(item.visited, item.y, item.x);
+                    var item = traverseQueue.Dequeue();
+                    traversePaths(item.visited, item.y, item.x);
                 }
             }
 
     nodes = [];
     buildCondensedGraph();
 }
+while (removeLoops());
 
-print(true, false);
+long printTime = 0;
+for (var y = 0; y < input.Length; y++)
+    for (var x = 0; x < input[0].Length; x++)
+        printTime += getBasePrintTime(map[y, x]) * (1 + y * 1 + x * 1000);
 
 Console.WriteLine(printTime);
 
-void print(bool calculatePrintTime, bool transformChars = true)
+void printMainboard(bool transformChars = true)
 {
     for (var y = 0; y < input.Length; y++)
     {
         for (var x = 0; x < input[0].Length; x++)
         {
-            if (calculatePrintTime)
-                printTime += getBasePrintTime(map[y, x]) * (1 + y * 1 + x * 1000);
-            //if (map[y, x].Equals('.'))
-            //{
-            //    var fgc = Console.ForegroundColor;
-            //    if (transformChars) Console.ForegroundColor = ConsoleColor.Red;
-            //    Console.Write(options[y, x].Count);
-            //    Console.ForegroundColor = fgc;
-            //}
-            //else if (map[y, x].Equals('#'))
-            //{
-            //    var fgc = Console.ForegroundColor;
-            //    if (transformChars) Console.ForegroundColor = ConsoleColor.DarkBlue;
-            //    Console.Write(map[y, x]);
-            //    Console.ForegroundColor = fgc;
-            //}
-            //else
-            //{
+            if (map[y, x].Equals('.'))
+            {
+                var fgc = Console.ForegroundColor;
+                if (transformChars) Console.ForegroundColor = ConsoleColor.Red;
+                Console.Write(options[y, x].Count);
+                Console.ForegroundColor = fgc;
+            }
+            else if (map[y, x].Equals('#'))
+            {
+                var fgc = Console.ForegroundColor;
+                if (transformChars) Console.ForegroundColor = ConsoleColor.DarkBlue;
+                Console.Write(map[y, x]);
+                Console.ForegroundColor = fgc;
+            }
+            else
+            {
+                var c = map[y, x];
+                if (transformChars)
+                {
+                    switch (map[y, x])
+                    {
+                        case '|': c = '│'; break;
+                        case '-': c = '─'; break;
+                        case '7': c = '┐'; break;
+                        case 'L': c = '└'; break;
+                        case 'J': c = '┘'; break;
+                        case 'F': c = '┌'; break;
+                    }
+                }
 
-            //    var c = map[y, x];
-            //    if (transformChars)
-            //    {
-            //        switch (map[y, x])
-            //        {
-            //            case '|': c = '│'; break;
-            //            case '-': c = '─'; break;
-            //            case '7': c = '┐'; break;
-            //            case 'L': c = '└'; break;
-            //            case 'J': c = '┘'; break;
-            //            case 'F': c = '┌'; break;
-            //        }
-            //    }
+                var fgc = Console.ForegroundColor;
+                var index = y * input.Length + x;
+                if (!nodes.ContainsKey(index) && transformChars)
+                    Console.ForegroundColor = ConsoleColor.Green;
 
-            //    var fgc = Console.ForegroundColor;
-            //    var index = y * input.Length + x;
-            //    if (!nodes.ContainsKey(index) && transformChars)
-            //        Console.ForegroundColor = ConsoleColor.Green;
-
-            //    Console.Write(c);
-            //    Console.ForegroundColor = fgc;
-            //}
+                Console.Write(c);
+                Console.ForegroundColor = fgc;
+            }
         }
-        //Console.WriteLine();
+        Console.WriteLine();
     }
-    //Console.WriteLine();
+    Console.WriteLine();
 }
 
 bool removeLoops()
 {
     var loopFound = false;
-    
-    // remove options that can't be - loop detection!
     for (var c = 0; c < connections.Count; c++)
     {
         var y1 = connections[c].y1;
@@ -168,13 +138,10 @@ bool removeLoops()
             {
                 if (node1ConnNode.connections[i].Item2.Equals(node2ConnNode))
                 {
-                    // loop!
                     loopFound = true;
 
                     var loopDir1 = node1ConnNode.connections[i].Item1;
-                    var char1ToRemove = fromTo((node1ConnDir + 2) % 4, loopDir1);
-
-                    // remove connection and option
+                    var char1ToRemove = connectionsToShape((node1ConnDir + 2) % 4, loopDir1);
                     node1ConnNode.connections.RemoveAt(i);
                     options[node1ConnNode.y, node1ConnNode.x].Remove(char1ToRemove);
 
@@ -183,15 +150,12 @@ bool removeLoops()
                         if (node2ConnNode.connections[j].Item2.Equals(node1ConnNode))
                         {
                             var loopDir2 = node2ConnNode.connections[j].Item1;
-                            var char2ToRemove = fromTo((node2ConnDir + 2) % 4, loopDir2);
-
-                            // remove other connection and option
+                            var char2ToRemove = connectionsToShape((node2ConnDir + 2) % 4, loopDir2);
                             node2ConnNode.connections.RemoveAt(j);
                             options[node2ConnNode.y, node2ConnNode.x].Remove(char2ToRemove);
                         }
                     }
 
-                    // update options and map
                     if (options[node1ConnNode.y, node1ConnNode.x].Count == 1)
                     {
                         connections[c] = (node1ConnNode.y, node1ConnNode.x, y2, x2);
@@ -212,17 +176,6 @@ bool removeLoops()
     return loopFound;
 }
 
-char fromTo(int dirA, int dirB)
-{
-    if ((dirA == 0 && dirB == 2) || (dirA == 2 && dirB == 0)) return '|';
-    if ((dirA == 1 && dirB == 3) || (dirA == 3 && dirB == 1)) return '-';
-    if ((dirA == 0 && dirB == 1) || (dirA == 1 && dirB == 0)) return 'L';
-    if ((dirA == 1 && dirB == 2) || (dirA == 2 && dirB == 1)) return 'F';
-    if ((dirA == 2 && dirB == 3) || (dirA == 3 && dirB == 2)) return '7';
-    if ((dirA == 3 && dirB == 0) || (dirA == 0 && dirB == 3)) return 'J';
-    return 'X';
-}
-
 void buildCondensedGraph()
 {    
     // build shortcuts
@@ -238,8 +191,8 @@ void buildCondensedGraph()
             var index1 = y1 * input.Length + x1;
             var index2 = y2 * input.Length + x2;
 
-            n1.connections.Add((getDirection(y1, x1), n2));
-            n2.connections.Add((getDirection(y2, x2), n1));
+            n1.connections.Add((getConnectedDirection(y1, x1), n2));
+            n2.connections.Add((getConnectedDirection(y2, x2), n1));
 
             nodes.Add(index1, n1);
             nodes.Add(index2, n2);
@@ -260,83 +213,32 @@ void buildCondensedGraph()
             if (options[y, x].Count > 1)
             {
                 var index = y * input.Length + x;
-                var n = nodes[index];
-
-                var up = options[y, x].Contains('|') || options[y, x].Contains('L') || options[y, x].Contains('J');
-                var right = options[y, x].Contains('-') || options[y, x].Contains('L') || options[y, x].Contains('F');
-                var down = options[y, x].Contains('|') || options[y, x].Contains('F') || options[y, x].Contains('7');
-                var left = options[y, x].Contains('-') || options[y, x].Contains('7') || options[y, x].Contains('J');
-
-                var upIndex = index - input.Length;
-                var rightIndex = index + 1;
-                var downIndex = index + input.Length;
-                var leftIndex = index - 1;
-
-                if (up)
+                if (options[y, x].Contains('|') || options[y, x].Contains('L') || options[y, x].Contains('J'))
                 {
-                    if (!n.connections.Contains((0, nodes[upIndex]))) n.connections.Add((0, nodes[upIndex]));
-                    if (!nodes[upIndex].connections.Contains((2, n))) nodes[upIndex].connections.Add((2, n));
+                    nodes[index].AddConnection(0, nodes[index - input.Length]);
+                    nodes[index - input.Length].AddConnection(2, nodes[index]);
                 }
-                if (right)
+                if (options[y, x].Contains('-') || options[y, x].Contains('L') || options[y, x].Contains('F'))
                 {
-                    if (!n.connections.Contains((1, nodes[rightIndex]))) n.connections.Add((1, nodes[rightIndex]));
-                    if (!nodes[rightIndex].connections.Contains((3, n))) nodes[rightIndex].connections.Add((3, n));
+                    nodes[index].AddConnection(1, nodes[index + 1]);
+                    nodes[index + 1].AddConnection(3, nodes[index]);
                 }
-                if (down) 
+                if (options[y, x].Contains('|') || options[y, x].Contains('F') || options[y, x].Contains('7')) 
                 {
-                    if (!n.connections.Contains((2, nodes[downIndex]))) n.connections.Add((2, nodes[downIndex]));
-                    if (!nodes[downIndex].connections.Contains((0, n))) nodes[downIndex].connections.Add((0, n));
+                    nodes[index].AddConnection(2, nodes[index + input.Length]);
+                    nodes[index + input.Length].AddConnection(0, nodes[index]);
                 }
-                if (left)
+                if (options[y, x].Contains('-') || options[y, x].Contains('7') || options[y, x].Contains('J'))
                 {
-                    if (!n.connections.Contains((3, nodes[leftIndex]))) n.connections.Add((3, nodes[leftIndex]));
-                    if (!nodes[leftIndex].connections.Contains((1, n))) nodes[leftIndex].connections.Add((1, n));
+                    nodes[index].AddConnection(3, nodes[index - 1]);
+                    nodes[index - 1].AddConnection(1, nodes[index]);
                 }
             }
         }
     }
 }
 
-int getDirection(int y, int x)
-{
-    switch (map[y, x])
-    {
-        case '|':
-            if ("|LJ".Contains(map[y + 1, x]))
-                return 0;
-            else
-                return 2;
-        case '-':
-            if ("-LF".Contains(map[y, x - 1]))
-                return 1;
-            else
-                return 3;
-        case 'L':
-            if ("-7J".Contains(map[y, x + 1]))
-                return 0;
-            else
-                return 1;
-        case 'F':
-            if ("|LJ".Contains(map[y + 1, x]))
-                return 1;
-            else
-                return 2;
-        case '7':
-            if ("|LJ".Contains(map[y + 1, x]))
-                return 3;
-            else
-                return 2;
-        case 'J':
-            if ("-LF".Contains(map[y, x - 1]))
-                return 0;
-            else
-                return 3;
-        default:
-            return -1;
-    }
-}
-
-void walkSurePaths(List<int> visited, int y, int x)
+void traversePaths(List<int> visited, int y, int x)
 {
     if (map[y, x].Equals('.'))
     {
@@ -383,14 +285,10 @@ void walkSurePaths(List<int> visited, int y, int x)
     var down = "|F7".Contains(map[y, x]) && !cameFromDown;
     var left = "-7J".Contains(map[y, x]) && !cameFromLeft;
 
-    if (up)
-        walkSureQueue.Enqueue(([.. visited], y - 1, x));
-    if (right)
-        walkSureQueue.Enqueue(([.. visited], y, x + 1));
-    if (down)
-        walkSureQueue.Enqueue(([.. visited], y + 1, x));
-    if (left)
-        walkSureQueue.Enqueue(([.. visited], y, x - 1));
+    if (up)     traverseQueue.Enqueue(([.. visited], y - 1, x));
+    if (right)  traverseQueue.Enqueue(([.. visited], y, x + 1));
+    if (down)   traverseQueue.Enqueue(([.. visited], y + 1, x));
+    if (left)   traverseQueue.Enqueue(([.. visited], y, x - 1));
 }
 
 void prepareOptions()
@@ -402,20 +300,20 @@ void prepareOptions()
         {
             if (map[y, x].Equals('.'))
             {
-                var up = getUp(y, x);
-                var right = getRight(y, x);
-                var down = getDown(y, x);
-                var left = getLeft(y, x);
+                var up = y < 1 ? '#' : map[y - 1, x];
+                var right = x >= map.GetLength(1) - 1 ? '#' : map[y, x + 1];
+                var down = y >= map.GetLength(0) - 1 ? '#' : map[y + 1, x];
+                var left = x < 1 ? '#' : map[y, x - 1];
 
                 var upOpen = up.Equals('7') || up.Equals('F') || up.Equals('|');
                 var rightOpen = right.Equals('7') || right.Equals('J') || right.Equals('-');
                 var downOpen = down.Equals('J') || down.Equals('L') || down.Equals('|');
                 var leftOpen = left.Equals('L') || left.Equals('F') || left.Equals('-');
 
-                var upKnown = isUpKnown(y, x);
-                var rightKnown = isRightKnown(y, x);
-                var downKnown = isDownKnown(y, x);
-                var leftKnown = isLeftKnown(y, x);
+                var upKnown = y < 1 || !map[y - 1, x].Equals('.');
+                var rightKnown = x >= map.GetLength(1) - 1 || !map[y, x + 1].Equals('.');
+                var downKnown = y >= map.GetLength(0) - 1 || !map[y + 1, x].Equals('.');
+                var leftKnown = x < 1 || !map[y, x - 1].Equals('.');
 
                 options[y, x] = [];
                 if (upOpen || downOpen) options[y, x].Add('|');
@@ -459,7 +357,7 @@ void prepareOptions()
     }
 }
 
-static void deduceOptions(char[,] map, HashSet<char>[,] options)
+void deduceOptions()
 {
     for (var y = 0; y < map.GetLength(0); y++)
     {
@@ -526,15 +424,15 @@ static void deduceOptions(char[,] map, HashSet<char>[,] options)
     }
 }
 
-void solveKnown()
+void deduceShapes()
 {
     var changed = true;
     while (changed)
     {
         changed = false;
-        for (var y = 0; y < input.Length; y++)
+        for (var y = 0; y < map.GetLength(0); y++)
         {
-            for (var x = 0; x < input[0].Length; x++)
+            for (var x = 0; x < map.GetLength(1); x++)
             {
                 if (map[y, x].Equals('.'))
                 {
@@ -543,11 +441,9 @@ void solveKnown()
                     {
                         var dY = y + deltaMap[i, 0];
                         var dX = x + deltaMap[i, 1];
-                        obstructions[i] = dY < 0 || dY >= input.Length || dX < 0 || dX >= input[0].Length || map[dY, dX].Equals('#') ||
-                                            (i == 0 && (map[dY, dX].Equals('L') || map[dY, dX].Equals('J') || map[dY, dX].Equals('-'))) ||
-                                            (i == 1 && (map[dY, dX].Equals('F') || map[dY, dX].Equals('L') || map[dY, dX].Equals('|'))) ||
-                                            (i == 2 && (map[dY, dX].Equals('F') || map[dY, dX].Equals('7') || map[dY, dX].Equals('-'))) ||
-                                            (i == 3 && (map[dY, dX].Equals('7') || map[dY, dX].Equals('J') || map[dY, dX].Equals('|')));
+                        obstructions[i] = dY < 0 || dY >= map.GetLength(0) || dX < 0 || dX >= map.GetLength(1) || map[dY, dX].Equals('#') ||
+                                          (i == 0 && "-LJ".Contains(map[dY, dX])) || (i == 1 && "|FL".Contains(map[dY, dX])) ||
+                                          (i == 2 && "-F7".Contains(map[dY, dX])) || (i == 3 && "|7J".Contains(map[dY, dX]));
                     }
 
                     if (obstructions[0] && obstructions[1]) map[y, x] = '7';
@@ -556,20 +452,20 @@ void solveKnown()
                     else if (obstructions[3] && obstructions[0]) map[y, x] = 'F';
                     else
                     {
-                        var up = getUp(y, x);
-                        var right = getRight(y, x);
-                        var down = getDown(y, x);
-                        var left = getLeft(y, x);
+                        var up = y < 1 ? '#' : map[y - 1, x];
+                        var right = x >= map.GetLength(1) - 1 ? '#' : map[y, x + 1];
+                        var down = y >= map.GetLength(0) - 1 ? '#' : map[y + 1, x];
+                        var left = x < 1 ? '#' : map[y, x - 1];
 
                         var upOpen = up.Equals('7') || up.Equals('F') || up.Equals('|');
                         var rightOpen = right.Equals('7') || right.Equals('J') || right.Equals('-');
                         var downOpen = down.Equals('J') || down.Equals('L') || down.Equals('|');
                         var leftOpen = left.Equals('L') || left.Equals('F') || left.Equals('-');
 
-                        var upKnown = isUpKnown(y, x);
-                        var rightKnown = isRightKnown(y, x);
-                        var downKnown = isDownKnown(y, x);
-                        var leftKnown = isLeftKnown(y, x);
+                        var upKnown = y < 1 || !map[y - 1, x].Equals('.');
+                        var rightKnown = x >= map.GetLength(1) - 1 || !map[y, x + 1].Equals('.');
+                        var downKnown = y >= map.GetLength(0) - 1 || !map[y + 1, x].Equals('.');
+                        var leftKnown = x < 1 || !map[y, x - 1].Equals('.');
 
                         if (upOpen && downOpen) map[y, x] = '|';
                         if (leftOpen && rightOpen) map[y, x] = '-';
@@ -590,15 +486,55 @@ void solveKnown()
     }
 }
 
-char getUp(int y, int x) => y < 1 ? '#' : map[y - 1, x];
-char getRight(int y, int x) => x >= input[0].Length - 1 ? '#' : map[y, x + 1];
-char getDown(int y, int x) => y >= input.Length - 1 ? '#' : map[y + 1, x];
-char getLeft(int y, int x) => x < 1 ? '#' : map[y, x - 1];
+int getConnectedDirection(int y, int x)
+{
+    switch (map[y, x])
+    {
+        case '|':
+            if ("|LJ".Contains(map[y + 1, x]))
+                return 0;
+            else
+                return 2;
+        case '-':
+            if ("-LF".Contains(map[y, x - 1]))
+                return 1;
+            else
+                return 3;
+        case 'L':
+            if ("-7J".Contains(map[y, x + 1]))
+                return 0;
+            else
+                return 1;
+        case 'F':
+            if ("|LJ".Contains(map[y + 1, x]))
+                return 1;
+            else
+                return 2;
+        case '7':
+            if ("|LJ".Contains(map[y + 1, x]))
+                return 3;
+            else
+                return 2;
+        case 'J':
+            if ("-LF".Contains(map[y, x - 1]))
+                return 0;
+            else
+                return 3;
+        default:
+            return -1;
+    }
+}
 
-bool isUpKnown(int y, int x) => y < 1 || !map[y - 1, x].Equals('.');
-bool isRightKnown(int y, int x) => x >= input[0].Length - 1 || !map[y, x + 1].Equals('.');
-bool isDownKnown(int y, int x) => y >= input.Length - 1 || !map[y + 1, x].Equals('.');
-bool isLeftKnown(int y, int x) => x < 1 || !map[y, x - 1].Equals('.');
+static char connectionsToShape(int dirA, int dirB)
+{
+    if ((dirA == 0 && dirB == 2) || (dirA == 2 && dirB == 0)) return '|';
+    if ((dirA == 1 && dirB == 3) || (dirA == 3 && dirB == 1)) return '-';
+    if ((dirA == 0 && dirB == 1) || (dirA == 1 && dirB == 0)) return 'L';
+    if ((dirA == 1 && dirB == 2) || (dirA == 2 && dirB == 1)) return 'F';
+    if ((dirA == 2 && dirB == 3) || (dirA == 3 && dirB == 2)) return '7';
+    if ((dirA == 3 && dirB == 0) || (dirA == 0 && dirB == 3)) return 'J';
+    return 'X';
+}
 
 static int getBasePrintTime(char trace) => trace switch
 {
@@ -618,4 +554,11 @@ class Node(char c, int y, int x)
     public int x = x;
 
     public List<(int, Node)> connections = [];
+
+    public void AddConnection(int direction, Node node)
+    {
+        var item = (direction, node);
+        if (!connections.Contains(item))
+            connections.Add(item);
+    }
 }
