@@ -88,4 +88,3 @@ static int getBasePrintTime(char trace) => trace switch
     'J' => 13,
     _ => 0
 };
-
