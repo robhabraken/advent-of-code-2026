@@ -29,10 +29,10 @@ void parseRegion()
         roomCount = roomCount,
         roomHeight = regionMap.Count,
         roomWidth = roomWidth,
-        steps = new int[roomCount, regionMap[0].Length * regionMap.Count, 4],
+        steps = new int[roomCount, roomWidth * regionMap.Count, 4],
         robotIndexes = new int[roomCount],
         shelterIndexes = new int[roomCount],
-        distances = new int[roomCount, regionMap[0].Length * regionMap.Count]
+        distances = new int[roomCount, roomWidth * regionMap.Count]
     };
 
     for (var r = 0; r < roomCount; r++)
@@ -62,6 +62,9 @@ void parseRegion()
                     region.shelterIndexes[r] = index;
             }
         }
+
+        for (var i = 0; i < roomWidth * region.roomHeight; i++)
+            region.distances[r, i] = -1;
 
         stepQueue = [];
         stepQueue.Enqueue((region.shelterIndexes[r], 0));
