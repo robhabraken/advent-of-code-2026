@@ -1,8 +1,10 @@
-﻿var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\10\\input.example");
+﻿var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\10\\input.txt");
 
 var answer = 1L;
 
 int[,] deltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
+
+var stepQueue = new Queue<(int index, int steps)>();
 
 var regionMap = new List<string>();
 foreach (var line in input)
@@ -24,9 +26,13 @@ void parseRegion()
 
     var region = new Region
     {
+        roomCount = roomCount,
+        roomHeight = regionMap.Count,
+        roomWidth = roomWidth,
         steps = new int[roomCount, regionMap[0].Length * regionMap.Count, 4],
         robotIndexes = new int[roomCount],
-        shelterIndexes = new int[roomCount]
+        shelterIndexes = new int[roomCount],
+        distances = new int[roomCount, regionMap[0].Length * regionMap.Count]
     };
 
     for (var r = 0; r < roomCount; r++)
@@ -56,120 +62,40 @@ void parseRegion()
                     region.shelterIndexes[r] = index;
             }
         }
+
+        stepQueue = [];
+        stepQueue.Enqueue((region.shelterIndexes[r], 0));
+        var visited = new List<int>();
+        while (stepQueue.Count > 0)
+        {
+            var (index, steps) = stepQueue.Dequeue();
+            setDistances(region, r, visited, index, steps);
+        }
     }
 
     regionMap = [];
 }
 
-void reverseBFS()
+void setDistances(Region region, int room, List<int> visited, int currentIndex, int steps)
 {
+    visited.Add(currentIndex);
+    region.distances[room, currentIndex] = steps;
 
+    for (var dir = 0; dir < 4; dir++)
+    {
+        var previousIndex = region.steps[room, currentIndex, dir];
+        if (previousIndex != currentIndex && !visited.Contains(previousIndex))
+            stepQueue.Enqueue((previousIndex, steps + 1));
+    }
 }
 
 class Region
 {
+    public int roomCount;
+    public int roomHeight;
+    public int roomWidth;
     public int[,,] steps;
     public int[] robotIndexes;
     public int[] shelterIndexes;
-
-    public Region()
-    {
-
-    }
-
+    public int[,] distances;
 }
-
-
-//var regions = new List<Region>();
-
-//var regionMap = new List<string>();
-//foreach (var line in input)
-//    if (string.IsNullOrWhiteSpace(line))
-//        parseRegion();
-//    else
-//        regionMap.Add(line);
-//parseRegion();
-
-//foreach (var region in regions)
-//{
-//    //answer *= region.instructionCount;
-
-//}
-
-//Console.WriteLine(answer);
-
-//void parseRegion()
-//{
-//    var region = new Region(regionMap.Count, regionMap[0].Length);
-//    for (var y = 0; y < regionMap.Count; y++)
-//        for (var x = 0; x < regionMap[0].Length; x++)
-//            region.tiles[y, x] = new Tile(regionMap[y][x]);
-
-//    region.InitRobots();
-//    regions.Add(region);
-//    regionMap = [];
-//}
-
-//class Region(int height, int width)
-//{
-//    public static int[,] deltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
-//    public int height = height;
-//    public int width = width;
-//    public Tile[,] tiles = new Tile[height, width];
-//    public List<Robot> robots = [];
-//    //public int instructionCount = 0;
-
-//    public void InitRobots()
-//    {
-//        for (var y = 0; y < height; y++)
-//            for (var x = 0; x < width; x++)
-//                if (tiles[y, x].symbol.Equals('@'))
-//                    robots.Add(new Robot(y, x));
-
-//        foreach (var robot in robots)
-//        {
-//            Move(robot, [], string.Empty, robot.y, robot.x, 1);
-//            //instructionCount += robot.instructionCount;
-//            Console.WriteLine(robot.path);
-//        }
-//        Console.WriteLine();
-//    }
-
-//    public void Move(Robot robot, List<Tile> visited, string path, int y, int x, int steps)
-//    {
-//        visited.Add(tiles[y, x]);
-//        for (var dir = 0; dir < 4; dir++)
-//        {
-//            var dY = y + deltaMap[dir, 0];
-//            var dX = x + deltaMap[dir, 1];
-
-//            if (tiles[dY, dX].containsShelter)
-//            {
-//                if (robot.instructionCount > steps)
-//                {
-//                    robot.instructionCount = steps;
-//                    robot.path = path.Replace('0', 'U').Replace('1', 'R').Replace('2', 'D').Replace('3', 'L');
-//                }
-//            }
-//            else if (tiles[dY, dX].isPath && !visited.Contains(tiles[dY, dX]))
-//            {
-//                Move(robot, [.. visited], $"{path}{dir}", dY, dX, steps + 1);
-//            }
-//        }
-//    }
-//}
-
-//class Tile(char symbol)
-//{
-//    public char symbol = symbol;
-//    public bool isPath = !symbol.Equals('#');
-//    public bool containsShelter = symbol.Equals('S');
-//}
-
-//class Robot(int y, int x)
-//{
-//    public int y = y;
-//    public int x = x;
-//    public int instructionCount = int.MaxValue;
-//    public string path = string.Empty;
-//}
