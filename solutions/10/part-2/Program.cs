@@ -1,10 +1,9 @@
 ﻿var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\10\\input.txt");
 
-var answer = 1L;
-
 int[,] deltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
 
-var stepQueue = new Queue<(int index, int steps)>();
+var answer = 1L;
+Queue<(int index, int steps)> stepQueue;
 
 var regionMap = new List<string>();
 foreach (var line in input)
@@ -74,10 +73,7 @@ void parseRegion()
         }
     }
 
-    var instructionCount = region.Search();
-    answer *= instructionCount;
-    Console.WriteLine(instructionCount);
-
+    answer *= region.Search();
     regionMap = [];
 }
 
@@ -105,31 +101,28 @@ class Region
     public int[] shelterIndexes;
     public int[,] distances;
 
-
-
     public int Search()
     {
         var h0 = Heuristic(robotIndexes);
 
         var startKey = CreateKey(robotIndexes);
-        var goalKey = CreateKey(shelterIndexes);
 
         var gScore = new Dictionary<string, int>();
-        var queue = new PriorityQueue<(int g, string key), int>();
+        var queue = new PriorityQueue<(int g, int[] state), int>();
 
         gScore.Add(startKey, 0);
-        queue.Enqueue((0, startKey), h0);
+        queue.Enqueue((0, robotIndexes), h0);
 
         var nextPos = new int[areaCount];
 
         while (queue.Count > 0)
         {
-            var (g, key) = queue.Dequeue();
+            var (g, state) = queue.Dequeue();
 
-            if (key.Equals(goalKey))
+            if (Equals(state, shelterIndexes))
                 return g;
 
-            if (g > gScore[key])
+            if (g > gScore[CreateKey(state)])
                 continue;
 
             for (var dir = 0; dir < 4; dir++)
@@ -137,11 +130,10 @@ class Region
                 var changed = false;
                 for (var a = 0; a < areaCount; a++)
                 {
-                    var currentPosition = DecodeKey(key);
-                    var previousPosition = steps[a, currentPosition[a], dir];
-                    nextPos[a] = previousPosition;
+                    var stepTo = steps[a, state[a], dir];
+                    nextPos[a] = stepTo;
 
-                    if (previousPosition != currentPosition[a])
+                    if (stepTo != state[a])
                         changed = true;
                 }
 
@@ -156,7 +148,7 @@ class Region
                 if (!gScore.ContainsKey(nextKey) || ng < gScore[nextKey])
                 {
                     gScore[nextKey] = ng;
-                    queue.Enqueue((ng, nextKey), ng + nh);
+                    queue.Enqueue((ng, [.. nextPos]), ng + nh);
                 }
             }
         }
@@ -178,11 +170,9 @@ class Region
         return shortest;
     }
 
-    public string CreateKey(int[] values) => string.Join(',', values);
-
-    public int[] DecodeKey(string value) => [.. value.Split(',').Select(int.Parse)];
+    public static string CreateKey(int[] values) => string.Join(',', values);
     
-    public bool Equals(int[] a, int[] b)
+    public static bool Equals(int[] a, int[] b)
     {
         for (var i = 0; i < a.Length; i++)
             if (a[i] != b[i])
