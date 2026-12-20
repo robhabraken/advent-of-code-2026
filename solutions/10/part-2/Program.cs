@@ -22,7 +22,12 @@ void parseRegion()
     var roomCount = regionMap[1].Split('@').Length - 1;
     var roomWidth = ((regionMap[0].Length - 1) / roomCount) + 1;
 
-    var steps = new int[roomCount, regionMap[0].Length * regionMap.Count, 4];
+    var region = new Region
+    {
+        steps = new int[roomCount, regionMap[0].Length * regionMap.Count, 4],
+        robotIndexes = new int[roomCount],
+        shelterIndexes = new int[roomCount]
+    };
 
     for (var r = 0; r < roomCount; r++)
     {
@@ -31,20 +36,24 @@ void parseRegion()
         {
             for (var x = startX + 1; x < startX + roomWidth - 1; x++)
             {
-                if (!regionMap[y][x].Equals('#')) // only store paths
+                var index = y * roomWidth + x - (r * (roomWidth - 1));
+                if (!regionMap[y][x].Equals('#')) // only store steps for paths
                 {
-                    var index = y * roomWidth + x;
                     for (var dir = 0; dir < 4; dir++)
                     {
                         var dY = y + deltaMap[dir, 0];
                         var dX = x + deltaMap[dir, 1];
 
                         if (!regionMap[dY][dX].Equals('#'))
-                            steps[r, index, dir] = dY * roomWidth + x;
+                            region.steps[r, index, dir] = dY * roomWidth + dX - (r * (roomWidth - 1));
                         else
-                            steps[r, index, dir] = index; // blocked
+                            region.steps[r, index, dir] = index; // blocked
                     }
                 }
+                if (regionMap[y][x].Equals('@'))
+                    region.robotIndexes[r] = index;
+                else if (regionMap[y][x].Equals('S'))
+                    region.shelterIndexes[r] = index;
             }
         }
     }
@@ -52,8 +61,23 @@ void parseRegion()
     regionMap = [];
 }
 
+void reverseBFS()
+{
 
+}
 
+class Region
+{
+    public int[,,] steps;
+    public int[] robotIndexes;
+    public int[] shelterIndexes;
+
+    public Region()
+    {
+
+    }
+
+}
 
 
 //var regions = new List<Region>();
