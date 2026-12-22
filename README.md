@@ -14,7 +14,7 @@ My solutions to the Advent of Code puzzles for the 2026 edition, written in C#. 
 | [Day 9: Peaceful Parlor](./solutions/09/) | 9.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 9.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>77 LoC / 10.43 ms</sub> | <sub>498 LoC / 935.6 ms</sub> |
 | [Day 10: Icy Expanse](./solutions/10/) | 10.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 10.2 <img src="https://www.robhabraken.nl/img/yellow.png" title="Looked up A* algorithm and inspiration on building the right heuristic function for my case"> | <sub>74 LoC / 3.387 ms</sub> | <sub>164 LoC / 123.9 ms</sub> |
 | [Day 11: Sprawling Warehouse](./solutions/11/) | 11.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 11.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>42 LoC / 43.08 μs</sub> | <sub>123 LoC / 259.6 ms</sub> |
-| [Day 12: Unfathomable Workshop](./solutions/12/) | 12.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | | <sub>160 LoC / 125.7 ms</sub> | <sub>N/a</sub> |
+| [Day 12: Unfathomable Workshop](./solutions/12/) | 12.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | | | <sub>160 LoC / 125.7 ms</sub> |
 | Total runtime |  |  |  | <sub>1,200 LoC / ~1554 ms</sub> |
 
 ### Performance metrics
