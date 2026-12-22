@@ -23,8 +23,6 @@ void parseRegion()
     var region = new Region
     {
         areaCount = areaCount,
-        areaHeight = regionMap.Count,
-        areaWidth = areaWidth,
         areaSize = areaWidth * regionMap.Count,
         steps = new int[areaCount, areaWidth * regionMap.Count, 4],
         robotIndexes = new int[areaCount],
@@ -94,8 +92,6 @@ void setDistances(Region region, int area, List<int> visited, int currentIndex, 
 class Region
 {
     public int areaCount;
-    public int areaHeight;
-    public int areaWidth;
     public int areaSize;
     public int[,,] steps;
     public int[] robotIndexes;
