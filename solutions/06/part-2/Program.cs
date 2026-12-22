@@ -1,8 +1,8 @@
-var lines = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\06\\input.txt");
+var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\06\\input.txt");
 
 var lights = new Dictionary<int, Light>();
 
-foreach (var line in lines)
+foreach (var line in input)
 {
     var ids = line.Replace('-', ',').Split(',').Select(int.Parse).ToArray();
     foreach (var id in ids)
@@ -10,7 +10,7 @@ foreach (var line in lines)
             lights.Add(id, new Light(id));
 }
 
-foreach (var line in lines)
+foreach (var line in input)
 {
     var ids = line.Replace('-', ',').Split(',').Select(int.Parse).ToArray();
     for (var i = 1; i < ids.Length; i++)
@@ -54,12 +54,15 @@ for (var i = 1; i < cornerPaths[0].Count; i++)
     previousPath = pathA;
 }
 
+// this part needs rethinking, as it only seems to work for my input set
+// I think the rotation isn't accounted for (properly or agnosticly)
 int factorY = 1, factorX = 1;
 if (lights[3].y < lights[1].y) factorY = -1;
 if (lights[3].x < lights[1].x) factorX = -1;
 
-lights[2026].y = (lights[2026].y - lights[1].y) * factorY + 47;
-lights[2026].x = (lights[2026].x - lights[1].x) * factorX + 30;
+lights[2026].y = (lights[2026].y - lights[1].y) * factorY + 47; // -> should be 38 for other input set
+lights[2026].x = (lights[2026].x - lights[1].x) * factorX + 30; // -> should be 37 for other input set
+// this part needs rethinking
 
 Console.WriteLine($"{lights[2026].y},{lights[2026].x}");
 
@@ -95,17 +98,11 @@ void walkAdjacent(int startId, List<int> neighbourPath, List<int> visited, int s
                 }
 }
 
-class Light
+class Light(int ID)
 {
-    public int ID;
-    public HashSet<Light> connections;
+    public int ID = ID;
+    public HashSet<Light> connections = [];
 
     public int y;
     public int x;
-
-    public Light(int ID)
-    {
-        connections = [];
-        this.ID = ID;
-    }
 }
