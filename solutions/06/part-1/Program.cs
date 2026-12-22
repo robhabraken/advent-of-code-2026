@@ -1,8 +1,8 @@
-var lines = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\06\\input.txt");
+var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\06\\input.txt");
 
 var lights = new Dictionary<int, Light>();
 
-foreach (var line in lines)
+foreach (var line in input)
 {
     var ids = line.Replace('-', ',').Split(',').Select(int.Parse).ToArray();
     foreach (var id in ids)
@@ -10,7 +10,7 @@ foreach (var line in lines)
             lights.Add(id, new Light(id));
 }
 
-foreach (var line in lines)
+foreach (var line in input)
 {
     var ids = line.Replace('-', ',').Split(',').Select(int.Parse).ToArray();
     for (var i = 1; i < ids.Length; i++)
@@ -71,14 +71,8 @@ void walkAdjacent(int startId, List<int> neighbourPath, List<int> visited, int s
                 }
  }
 
-class Light
+class Light(int ID)
 {
-    public int ID;
-    public HashSet<Light> connections;
-
-    public Light(int ID)
-    {
-        connections = [];
-        this.ID = ID;
-    }
+    public int ID = ID;
+    public HashSet<Light> connections = [];
 }
