@@ -45,9 +45,7 @@ static List<Range> mergeRanges(List<Range> ranges)
                 lastMerged.to = current.to;
         }
         else
-        {
             merged.Add(current);
-        }
     }
 
     return merged;
