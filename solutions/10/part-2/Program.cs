@@ -3,7 +3,7 @@
 int[,] deltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
 
 var answer = 1L;
-Queue<(int index, int steps)> stepQueue;
+Queue<(int index, int up, int right, int down, int left)> stepQueue;
 
 var regionMap = new List<string>();
 foreach (var line in input)
@@ -29,7 +29,7 @@ void parseRegion()
         steps = new int[areaCount, areaWidth * regionMap.Count, 4],
         robotIndexes = new int[areaCount],
         shelterIndexes = new int[areaCount],
-        distances = new int[areaCount, areaWidth * regionMap.Count]
+        distances = new (int, int, int, int)[areaCount, areaWidth * regionMap.Count]
     };
 
     for (var a = 0; a < areaCount; a++)
@@ -61,15 +61,15 @@ void parseRegion()
         }
 
         for (var i = 0; i < region.areaSize; i++)
-            region.distances[a, i] = -1;
+            region.distances[a, i] = (-1, 0, 0, 0);
 
         stepQueue = [];
-        stepQueue.Enqueue((region.shelterIndexes[a], 0));
+        stepQueue.Enqueue((region.shelterIndexes[a], 0, 0, 0, 0));
         var visited = new List<int>();
         while (stepQueue.Count > 0)
         {
-            var (index, steps) = stepQueue.Dequeue();
-            setDistances(region, a, visited, index, steps);
+            var (index, up, right, down, left) = stepQueue.Dequeue();
+            setDistances(region, a, visited, index, up, right, down, left);
         }
     }
 
@@ -77,16 +77,17 @@ void parseRegion()
     regionMap = [];
 }
 
-void setDistances(Region region, int area, List<int> visited, int currentIndex, int steps)
+void setDistances(Region region, int area, List<int> visited, int currentIndex, int up, int right, int down, int left)
 {
     visited.Add(currentIndex);
-    region.distances[area, currentIndex] = steps;
+    region.distances[area, currentIndex] = (up, right, down, left);
 
     for (var dir = 0; dir < 4; dir++)
     {
         var previousIndex = region.steps[area, currentIndex, dir];
         if (previousIndex != currentIndex && !visited.Contains(previousIndex))
-            stepQueue.Enqueue((previousIndex, steps + 1));
+            stepQueue.Enqueue((previousIndex, dir == 0 ? up + 1 : up, dir == 1 ? right + 1 : right,
+                                              dir == 2 ? down + 1 : down, dir == 3 ? left + 1 : left));
     }
 }
 
@@ -99,15 +100,14 @@ class Region
     public int[,,] steps;
     public int[] robotIndexes;
     public int[] shelterIndexes;
-    public int[,] distances;
+    public (int, int, int, int)[,] distances;
 
     public int Search()
     {
         var h0 = Heuristic(robotIndexes);
+        var startKey = Encode(robotIndexes);
 
-        var startKey = CreateKey(robotIndexes);
-
-        var gScore = new Dictionary<string, int>();
+        var gScore = new Dictionary<(long, long), int>();
         var queue = new PriorityQueue<(int g, int[] state), int>();
 
         gScore.Add(startKey, 0);
@@ -122,7 +122,7 @@ class Region
             if (Equals(state, shelterIndexes))
                 return g;
 
-            if (g > gScore[CreateKey(state)])
+            if (g > gScore[Encode(state)])
                 continue;
 
             for (var dir = 0; dir < 4; dir++)
@@ -143,7 +143,7 @@ class Region
                 if (nh == int.MaxValue) continue;
 
                 var ng = g + 1;
-                var nextKey = CreateKey(nextPos);
+                var nextKey = Encode(nextPos);
 
                 if (!gScore.ContainsKey(nextKey) || ng < gScore[nextKey])
                 {
@@ -158,20 +158,35 @@ class Region
 
     public int Heuristic(int[] positions)
     {
-        var shortest = 0;
+        int distUp = 0, distRight = 0, distDown = 0, distLeft = 0;
         for (var a = 0; a < areaCount; a++)
         {
-            var dist = distances[a, positions[a]];
-            if (dist == -1)
+            var (up, right, down, left) = distances[a, positions[a]];
+            if (up == -1)
                 return int.MaxValue;
-            else if (dist > shortest)
-                shortest = dist;
+            else
+            {
+                if (up > distUp) distUp = up;
+                if (right > distRight) distRight = right;
+                if (down > distDown) distDown = down;
+                if (left > distLeft) distLeft = left;
+            }
         }
-        return shortest;
+        return distUp + distRight + distDown + distLeft;
     }
 
-    public static string CreateKey(int[] values) => string.Join(',', values);
-    
+    public static (long, long) Encode(int[] values)
+    {
+        long key1 = 0, key2 = 0;
+        for (var i = 0; i < values.Length; i++)
+            if (i < 6)
+                key1 += (long)values[i] << (i * 12);
+            else
+                key2 += (long)values[i] << ((i - 6) * 12);
+
+        return (key1, key2);
+    }
+
     public static bool Equals(int[] a, int[] b)
     {
         for (var i = 0; i < a.Length; i++)
