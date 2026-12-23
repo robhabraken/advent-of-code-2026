@@ -58,3 +58,18 @@ Now.. the better way to proceed would be to extend the already found paths with 
 So I opted for just looping over all code I had written: deduce shapes, prepare and deduce options, traverse paths, build the graph, and remove any loops. Super inefficient, but it worked and gave me the right answer right away!
 
 When finished with AoC 2026, I think I will get back to this one and redo my data structure, so I can traverse the paths and then only loop over the actual loop detection to solve it. But for now, onto day 10!
+
+## Optimization
+
+After solving all puzzles, I came back to this one (specifically the second part) because I didn't like my solution and thought it was a bit of a mess. I rebuilt the solution from the ground up with the goal I had in mind in the first place: I only wanted to the discovery of possible traces and path traversing once, and then only loop over the part that removed loops, and from there I want to gradually build out the existing paths instead of re-exploring them from scratch each time. I also dropped the heavy `Node` graph with edges and used the 2D array map as the foundational data structure, where each direction has a `bool` value to indicate if there's a valid (or still possible) connection to another trace.
+
+It took me a lot of time to figure out how to do this, and I also needed to do a few other things, like stitching paths that touched each other after removing the loops, and handling orphaned traces. Again, I learned a lot on the situations that occur. And with a bit of persistence I managed to get it fully functional. Only one initial DFS for traversing the paths in either direction (starting from the part 1 situation, which it also computes first of course) and then looping over the functions:
+- `removeLoops()`
+- `stitchPaths()`
+- `deduceOptions()`
+- `connectEnds()` _(this one finds loose ends that can be joined to an existing path and repairs known traces that are not yet set)_
+- `stitchPaths()` _(I can to do this again after connecting the loose ends, which saves me doing multiple `removeLoops()` calls)_
+
+And after looping over these quite self-explanatory functions all the traces get repaired, without any further pathfinding!
+
+The upside of all this is that my code now runs in only `237 ms` instead of `936 ms`, also making me reach my 'sub 1 second'-goal for the entire 2026 solution set, and that my code doesn't contain redundant data structures or runs unnecessary duplicate code. Still though, I'm not happy with my solution, as the code still feels quite clunky and it's even more lines than before... there has to be a better data structure and a more efficient approach, which leaves room for a third attempt, but I already spent enough time on this puzzle so I'll leave it at this for now.
