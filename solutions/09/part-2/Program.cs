@@ -2,303 +2,174 @@ var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-i
 
 var deltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
 
-var map = new Node[input.Length, input[0].Length];
+bool[] discovered;
+List<(int trace1, int trace2)> paths;
+Queue<(List<int> visited, int current)> traverseQueue;
+
+// build objects
+var border = new Trace(-1, -1, -1, '#');
+var damagedTraces = new List<int>();
+var traceMap = new Trace[input.Length * input[0].Length];
 for (var y = 0; y < input.Length; y++)
     for (var x = 0; x < input[0].Length; x++)
-        map[y, x] = new Node(y, x, input[y][x], isOpen(input[y][x]));
+    {
+        var index = y * input.Length + x;
+        traceMap[index] = new Trace(index, y, x, input[y][x]);
+        if (traceMap[index].damaged)
+            damagedTraces.Add(index);
+    }
 
-bool[,] discovered;
-List<(int y1, int x1, int y2, int x2)> paths;
-Queue<(List<int> visited, int y, int x)> traverseQueue;
+// connect objects
+for (var y = 0; y < input.Length; y++)
+    for (var x = 0; x < input[0].Length; x++)
+        for (var dir = 0; dir < 4; dir++)
+        {
+            var dY = y + deltaMap[dir, 0];
+            var dX = x + deltaMap[dir, 1];
 
-deduceShapes();
-deduceOptions();
-discoverPaths();
+            if (dY < 0 || dY == input.Length || dX < 0 || dX == input[0].Length)
+                traceMap[y * input.Length + x].surroundedBy[dir] = border;
+            else
+                traceMap[y * input.Length + x].surroundedBy[dir] = traceMap[dY * input.Length + dX];
+        }
 
-var tracesUnknown = 1;
-while (tracesUnknown > 0)
+// deduce shapes
+var changed = true;
+while (changed)
 {
-    removeLoops();
-    stitchPaths();
-    deduceOptions();
-    connectEnds();
-    stitchPaths();
-
-    tracesUnknown = 0;
-    for (var y = 0; y < input.Length; y++)
-        for (var x = 0; x < input[0].Length; x++)
-            if (map[y, x].tile.Equals('.'))
-                tracesUnknown++;
+    changed = false;
+    var unrepairedTraces = new List<int>();
+    foreach (var trace in damagedTraces)
+        if (traceMap[trace].DeduceShape())
+            changed = true;
+        else
+            unrepairedTraces.Add(trace);
+    damagedTraces = unrepairedTraces;
 }
 
+// discover paths
+discoverPaths();
+
+// start removing loops and repairing traces
+while (damagedTraces.Count > 0)
+{
+    removeLoops();
+    repairScatteredTraces();
+    stitchPaths();
+}
+
+// calculate print time of mainboard in microseconds
 long printTime = 0;
 for (var y = 0; y < input.Length; y++)
     for (var x = 0; x < input[0].Length; x++)
-        printTime += getBasePrintTime(map[y, x].tile) * (1 + y * 1 + x * 1000);
+        printTime += traceMap[y * input.Length + x].GetBasePrintTime() * (1 + y * 1 + x * 1000);
 
 Console.WriteLine(printTime);
-
-void deduceShapes()
-{
-    var changed = true;
-    while (changed)
-    {
-        changed = false;
-        for (var y = 0; y < input.Length; y++)
-        {
-            for (var x = 0; x < input[0].Length; x++)
-            {
-                if (map[y, x].tile.Equals('.'))
-                {
-                    var known = new bool[4];
-                    var open = new bool[4];
-                    for (var dir = 0; dir < 4; dir++)
-                    {
-                        var dY = y + deltaMap[dir, 0];
-                        var dX = x + deltaMap[dir, 1];
-                        var oppositeDirection = (dir + 2) % 4;
-
-                        if (dY < 0 || dY >= map.GetLength(0) || dX < 0 || dX >= map.GetLength(1) ||
-                            !map[dY, dX].tile.Equals('.'))
-                            known[dir] = true;
-
-                        if (dY < 0 || dY >= map.GetLength(0) || dX < 0 || dX >= map.GetLength(1))
-                            open[dir] = false;
-                        else
-                            open[dir] = map[dY, dX].connections[oppositeDirection];
-
-                        if (dY < 0 || dY >= map.GetLength(0) || dX < 0 || dX >= map.GetLength(1) ||
-                            !map[dY, dX].connections[oppositeDirection])
-                            map[y, x].connections[dir] = false;
-                    }
-
-                    var newTile = getShape(map[y, x].connections);
-                    if (newTile.Equals('.'))
-                    {
-                        if (open[0] && known[0] && open[2] && known[2]) newTile = '|';
-                        if (open[1] && known[1] && open[3] && known[3]) newTile = '-';
-                        if (open[0] && known[0] && open[1] && known[1]) newTile = 'L';
-                        if (open[1] && known[1] && open[2] && known[2]) newTile = 'F';
-                        if (open[2] && known[2] && open[3] && known[3]) newTile = '7';
-                        if (open[3] && known[3] && open[0] && known[0]) newTile = 'J';
-
-                        if (!open[1] && known[1] && !open[3] && known[3]) newTile = '|';
-                        if (!open[0] && known[0] && !open[2] && known[2]) newTile = '-';
-                    }
-
-                    if (!newTile.Equals('.'))
-                    {
-                        map[y, x].tile = newTile;
-                        map[y, x].connections = isOpen(newTile);
-                        changed = true;
-                    }
-                }
-            }
-        }
-    }
-}
-
-void deduceOptions()
-{
-    for (var y = 0; y < input.Length; y++)
-    {
-        for (var x = 0; x < input[0].Length; x++)
-        {
-            if (map[y, x].tile.Equals('.'))
-            {
-                var known = new bool[4];
-                var open = new bool[4];
-                for (var dir = 0; dir < 4; dir++)
-                {
-                    var dY = y + deltaMap[dir, 0];
-                    var dX = x + deltaMap[dir, 1];
-                    var oppositeDirection = (dir + 2) % 4;
-
-                    if (dY < 0 || dY >= map.GetLength(0) || dX < 0 || dX >= map.GetLength(1) ||
-                        !map[dY, dX].tile.Equals('.'))
-                        known[dir] = true;
-
-                    if (dY < 0 || dY >= map.GetLength(0) || dX < 0 || dX >= map.GetLength(1))
-                        open[dir] = false;
-                    else
-                        open[dir] = map[dY, dX].connections[oppositeDirection];
-                }
-
-                if ((open[0] && known[0]) || (open[2] && known[2])) map[y, x].options.Add('|');
-                if ((open[1] && known[1]) || (open[3] && known[3])) map[y, x].options.Add('-');
-                if ((open[0] && known[0]) || (open[1] && known[1])) map[y, x].options.Add('L');
-                if ((open[1] && known[1]) || (open[2] && known[2])) map[y, x].options.Add('F');
-                if ((open[2] && known[2]) || (open[3] && known[3])) map[y, x].options.Add('7');
-                if ((open[3] && known[3]) || (open[0] && known[0])) map[y, x].options.Add('J');
-
-                if (map[y, x].options.Count == 0)
-                    map[y, x].options = ['|', '-', 'L', 'F', '7', 'J'];
-
-                if (known[0] && !open[0])
-                {
-                    map[y, x].options.Remove('|');
-                    map[y, x].options.Remove('L');
-                    map[y, x].options.Remove('J');
-                }
-                if (known[1] && !open[1])
-                {
-                    map[y, x].options.Remove('-');
-                    map[y, x].options.Remove('L');
-                    map[y, x].options.Remove('F');
-                }
-                if (known[2] && !open[2])
-                {
-                    map[y, x].options.Remove('|');
-                    map[y, x].options.Remove('F');
-                    map[y, x].options.Remove('7');
-                }
-                if (known[3] && !open[3])
-                {
-                    map[y, x].options.Remove('-');
-                    map[y, x].options.Remove('7');
-                    map[y, x].options.Remove('J');
-                }
-            }
-            else
-                map[y, x].options = [map[y, x].tile];
-        }
-
-    }
-}
 
 void discoverPaths()
 {
     paths = [];
-    discovered = new bool[input.Length, input[0].Length];
-    traverseQueue = new Queue<(List<int> visited, int y, int x)>();
-    for (var y = 0; y < input.Length; y++)
-        for (var x = 0; x < input[0].Length; x++)
-            if (!map[y, x].tile.Equals('.') && !discovered[y, x])
+    discovered = new bool[input.Length * input[0].Length];
+    traverseQueue = new Queue<(List<int> visited, int current)>();
+    for (var i = 0; i < traceMap.Length; i++)
+        if (!traceMap[i].damaged && !discovered[i])
+        {
+            traversePath([], i);
+            while (traverseQueue.Count > 0)
             {
-                traversePath([], y, x);
-
-                while (traverseQueue.Count > 0)
-                {
-                    var (visited, nY, nX) = traverseQueue.Dequeue();
-                    traversePath(visited, nY, nX);
-                }
+                var (visited, current) = traverseQueue.Dequeue();
+                traversePath(visited, current);
             }
+        }
 }
 
-void traversePath(List<int> visited, int y, int x)
+void traversePath(List<int> visited, int current)
 {
-    if (map[y, x].tile.Equals('.'))
+    if (traceMap[current].damaged)
     {
-        var firstY = visited[0] / input[0].Length;
-        var firstX = visited[0] % input[0].Length;
-        var lastY = visited[^1] / input[0].Length;
-        var lastX = visited[^1] % input[0].Length;
-
         if (paths.Count > 0)
         {
-            var previousEnd = paths[^1];
-            if (previousEnd.y1 == firstY && previousEnd.x1 == firstX)
-            {
-                previousEnd.y1 = lastY;
-                previousEnd.x1 = lastX;
-                paths[^1] = (lastY, lastX, previousEnd.y2, previousEnd.x2);
-            }
+            // join paths discoverd from same originating trace
+            var (previousTrace1, previousTrace2) = paths[^1];
+            if (previousTrace1.Equals(visited[0]))
+                paths[^1] = (visited[^1], previousTrace2);
             else
-                paths.Add((firstY, firstX, lastY, lastX));
+                paths.Add((visited[0], visited[^1]));
         }
         else
-            paths.Add((firstY, firstX, lastY, lastX));
+            paths.Add((visited[0], visited[^1]));
 
         return;
     }
 
-    var index = y * input[0].Length + x;
+    if (visited.Contains(current)) return;
 
-    if (visited.Contains(index)) return;
+    var previous = visited.Count > 0 ? visited[^1] : current;
 
-    var prevY = visited.Count > 0 ? visited[^1] / input.Length : y;
-    var prevX = visited.Count > 0 ? visited[^1] % input.Length : x;
+    visited.Add(current);
+    discovered[current] = true;
 
-    visited.Add(index);
-    discovered[y, x] = true;
-
-    if ("|LJ".Contains(map[y, x].tile) && !(prevY < y && prevX == x)) traverseQueue.Enqueue(([.. visited], y - 1, x));
-    if ("-LF".Contains(map[y, x].tile) && !(prevY == y && prevX > x)) traverseQueue.Enqueue(([.. visited], y, x + 1));
-    if ("|F7".Contains(map[y, x].tile) && !(prevY > y && prevX == x)) traverseQueue.Enqueue(([.. visited], y + 1, x));
-    if ("-7J".Contains(map[y, x].tile) && !(prevY == y && prevX < x)) traverseQueue.Enqueue(([.. visited], y, x - 1));
+    for (var dir = 0; dir < 4; dir++)
+        if (traceMap[current].open[dir] && traceMap[current].surroundedBy[dir].index != previous)
+            traverseQueue.Enqueue(([.. visited], traceMap[current].surroundedBy[dir].index));
 }
 
-bool removeLoops()
+void removeLoops()
 {
-    var loopFound = false;
     for (var p = 0; p < paths.Count; p++)
-    {
-        var y1 = paths[p].y1;
-        var x1 = paths[p].x1;
-        var y2 = paths[p].y2;
-        var x2 = paths[p].x2;
-
         for (var dir1 = 0; dir1 < 4; dir1++)
-        {
-            if (map[y1, x1].connections[dir1])
-            {
-                var dY1 = y1 + deltaMap[dir1, 0];
-                var dX1 = x1 + deltaMap[dir1, 1];
-                var node1Conn1 = map[dY1, dX1];
-
-                if (node1Conn1.options.Count > 1)
-                {
+            if (traceMap[paths[p].trace1].open[dir1])
+                if (traceMap[paths[p].trace1].surroundedBy[dir1].damaged)
                     for (var dir2 = 0; dir2 < 4; dir2++)
-                    {
-                        if (node1Conn1.connections[dir2])
-                        {
-                            var dY2 = node1Conn1.y + deltaMap[dir2, 0];
-                            var dX2 = node1Conn1.x + deltaMap[dir2, 1];
-
-                            var node1Conn2 = map[dY2, dX2];
-
-                            if (node1Conn2.options.Count > 1)
-                            {
+                        if (traceMap[paths[p].trace1].surroundedBy[dir1].open[dir2])
+                            if (traceMap[paths[p].trace1].surroundedBy[dir1].surroundedBy[dir2].damaged)
                                 for (var dir3 = 0; dir3 < 4; dir3++)
-                                {
-                                    if (node1Conn2.connections[dir3])
-                                    {
-                                        var dY3 = node1Conn2.y + deltaMap[dir3, 0];
-                                        var dX3 = node1Conn2.x + deltaMap[dir3, 1];
-
-                                        var node1Conn3 = map[dY3, dX3];
-                                        if (node1Conn3.Equals(map[y2, x2]))
+                                    if (traceMap[paths[p].trace1].surroundedBy[dir1].surroundedBy[dir2].open[dir3])
+                                        if (traceMap[paths[p].trace1].surroundedBy[dir1].surroundedBy[dir2].surroundedBy[dir3].index == paths[p].trace2)
                                         {
-                                            // loop detected, remove connection
-                                            node1Conn1.connections[dir2] = false;
-                                            node1Conn2.connections[(dir2 + 2) % 4] = false;
+                                            // loop detected if these traces would be connected together
+                                            var trace1 = traceMap[paths[p].trace1].surroundedBy[dir1];
+                                            var trace2 = traceMap[paths[p].trace1].surroundedBy[dir1].surroundedBy[dir2];
 
-                                            // remove options
-                                            node1Conn1.RemoveOptions();
-                                            node1Conn2.RemoveOptions();
+                                            // remove open connection between these traces
+                                            trace1.open[dir2] = false;
+                                            trace2.open[(dir2 + 2) % 4] = false;
 
-                                            // update path endings
-                                            if (node1Conn1.options.Count == 1)
-                                                paths[p] = (node1Conn1.y, node1Conn1.x, y2, x2);
+                                            // update shape deduction
+                                            trace1.DeduceShape();
+                                            trace2.DeduceShape();
 
-                                            if (node1Conn2.options.Count == 1)
-                                                paths[p] = (paths[p].y1, paths[p].x1, node1Conn2.y, node1Conn2.x);
+                                            // update pathe endings
+                                            if (!trace1.damaged)
+                                            {
+                                                paths[p] = (trace1.index, paths[p].trace2);
+                                                damagedTraces.Remove(trace1.index);
+                                            }
 
-                                            // signal update and bail out
-                                            loopFound = true;
+                                            if (!trace2.damaged)
+                                            {
+                                                paths[p] = (paths[p].trace1, trace2.index);
+                                                damagedTraces.Remove(trace2.index);
+                                            }
+
+                                            // bail out
                                             dir3 = dir2 = dir1 = 4;
                                         }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }                
-            }
+}
+
+void repairScatteredTraces()
+{
+    var repairedTraces = new List<int>();
+    foreach (var trace in damagedTraces)
+    {
+        if (traceMap[trace].DeduceShape())
+        {
+            repairedTraces.Add(trace);
+            paths.Add((trace, trace));
         }
     }
-
-    return loopFound;
+    foreach (var trace in repairedTraces)
+        damagedTraces.Remove(trace);
 }
 
 void stitchPaths()
@@ -308,76 +179,66 @@ void stitchPaths()
     {
         changed = false;
 
-        var newPaths = new List<(int y1, int x1, int y2, int x2)>();
+        var newPaths = new List<(int trace1, int trace2)>();
         for (var p = 0; p < paths.Count; p++)
         {
-            if (paths[p].y1 == -1)
-                continue;
-
-            var y1 = paths[p].y1;
-            var x1 = paths[p].x1;
-            var y2 = paths[p].y2;
-            var x2 = paths[p].x2;
+            if (paths[p].trace1 == -1) continue;
 
             bool changed1 = false, changed2 = false;
             for (var dir1 = 0; dir1 < 4 && !changed1 && !changed2; dir1++)
             {
-                if (map[y1, x1].connections[dir1])
+                if (traceMap[paths[p].trace1].open[dir1])
                 {
-                    var dY1 = y1 + deltaMap[dir1, 0];
-                    var dX1 = x1 + deltaMap[dir1, 1];
-
                     for (var p1 = 0; p1 < paths.Count && !changed1; p1++)
                     {
                         if (p != p1)
                         {
-                            if (paths[p1].y1 == dY1 && paths[p1].x1 == dX1 && paths[p1].y2 == dY1 && paths[p1].x2 == dX1)
+                            var neighbour = traceMap[paths[p].trace1].surroundedBy[dir1].index;
+                            if (paths[p1].trace1 == neighbour && paths[p1].trace2 == neighbour)
                             {
-                                paths[p] = (dY1, dX1, paths[p].y2, paths[p].x2);
-                                paths[p1] = (-1, -1, -1, -1);
+                                paths[p] = (neighbour, paths[p].trace2);
+                                paths[p1] = (-1, -1);
                                 changed1 = true;
                             }
-                            else if (paths[p1].y1 == dY1 && paths[p1].x1 == dX1)
+                            else if (paths[p1].trace1 == neighbour)
                             {
-                                paths[p] = (paths[p1].y2, paths[p1].x2, y2, x2);
-                                paths[p1] = (-1, -1, -1, -1);
+                                paths[p] = (paths[p1].trace2, paths[p].trace2);
+                                paths[p1] = (-1, -1);
                                 changed1 = true;
                             }
-                            else if (paths[p1].y2 == dY1 && paths[p1].x2 == dX1)
+                            else if (paths[p1].trace2 == neighbour)
                             {
-                                paths[p] = (paths[p1].y1, paths[p1].x1, y2, x2);
-                                paths[p1] = (-1, -1, -1, -1);
+                                paths[p] = (paths[p1].trace1, paths[p].trace2);
+                                paths[p1] = (-1, -1);
                                 changed1 = true;
                             }
                         }
                     }
                 }
 
-                if (map[y2, x2].connections[dir1])
+                if (traceMap[paths[p].trace2].open[dir1])
                 {
-                    var dY2 = y2 + deltaMap[dir1, 0];
-                    var dX2 = x2 + deltaMap[dir1, 1];
-
                     for (var p2 = 0; p2 < paths.Count && !changed2; p2++)
                     {
                         if (p != p2)
                         {
-                            if (paths[p2].y1 == dY2 && paths[p2].x1 == dX2 && paths[p2].y2 == dY2 && paths[p2].x2 == dX2)
+                            var neighbour = traceMap[paths[p].trace2].surroundedBy[dir1].index;
+                            if (paths[p2].trace1 == neighbour && paths[p2].trace2 == neighbour)
                             {
-                                paths[p] = (paths[p].y1, paths[p].x1, dY2, dX2);
-                                paths[p2] = (-1, -1, -1, -1);
+                                paths[p] = (paths[p].trace1, neighbour);
+                                paths[p2] = (-1, -1);
                                 changed2 = true;
                             }
-                            else if (paths[p2].y1 == dY2 && paths[p2].x1 == dX2)
+                            else if (paths[p2].trace1 == neighbour)
                             {
-                                paths[p] = (y1, x1, paths[p2].y2, paths[p2].x2);
-                                paths[p2] = (-1, -1, -1, -1);
+                                paths[p] = (paths[p].trace1, paths[p2].trace2);
+                                paths[p2] = (-1, -1);
                                 changed2 = true;
                             }
-                            else if (paths[p2].y2 == dY2 && paths[p2].x2 == dX2)
+                            else if (paths[p2].trace2 == neighbour)
                             {
-                                paths[p] = (y1, x1, paths[p2].y1, paths[p2].x1);
-                                paths[p2] = (-1, -1, -1, -1);
+                                paths[p] = (paths[p].trace1, paths[p2].trace1);
+                                paths[p2] = (-1, -1);
                                 changed2 = true;
                             }
                         }
@@ -387,194 +248,152 @@ void stitchPaths()
             if (changed1 || changed2) changed = true;
         }
 
-        for (var y = 0; y < input.Length; y++)
+        var repairedTraces = new List<int>();
+        foreach (var trace in damagedTraces)
         {
-            for (var x = 0; x < input[0].Length; x++)
-            {
-                if (map[y, x].tile.Equals('.'))
-                {
-                    var count = 0;
-                    int[] connectedPaths = [-1, -1, -1, -1];
-                    for (var dir = 0; dir < 4; dir++)
-                    {
-                        if (map[y, x].connections[dir])
+            int connectedPath1 = -1, connectedPath2 = -1;
+            var openConnections = new bool[4];
+            for (var dir = 0; dir < 4; dir++)
+                if (traceMap[trace].open[dir])
+                    for (var p = 0; p < paths.Count; p++)
+                        if (traceMap[trace].surroundedBy[dir].index == paths[p].trace1 ||
+                            traceMap[trace].surroundedBy[dir].index == paths[p].trace2)
                         {
-                            var dY = y + deltaMap[dir, 0];
-                            var dX = x + deltaMap[dir, 1];
-
-                            connectedPaths[dir] = getPath(dY, dX);
-                            if (connectedPaths[dir] >= 0)
-                                count++;
+                            if (connectedPath1 < 0)
+                                connectedPath1 = p;
+                            else
+                                connectedPath2 = p;
+                            openConnections[dir] = true;
                         }
-                    }
 
-                    if (count == 2)
-                    {
-                        int path1 = -1, path2 = -1;
-                        var connections = new bool[4];
-                        for (var dir = 0; dir < 4; dir++)
-                            if (connectedPaths[dir] >= 0)
-                            {
-                                if (path1 < 0)
-                                    path1 = connectedPaths[dir];
-                                else
-                                    path2 = connectedPaths[dir];
-                                connections[dir] = true;
-                            }
-
-                        newPaths.Add(stitch(y, x, connections, path1, path2));
-                        changed = true;
-                    }
-                }
+            if (connectedPath1 >= 0 && connectedPath2 >= 0)
+            {
+                newPaths.Add(stitch(trace, openConnections, connectedPath1, connectedPath2));
+                repairedTraces.Add(trace);
+                changed = true;
             }
         }
-        while (paths.Remove((-1, -1, -1, -1))) ;
+        foreach (var trace in repairedTraces)
+            damagedTraces.Remove(trace);
+
+        while (paths.Remove((-1, -1))) ;
         paths.AddRange(newPaths);
     }
 }
 
-(int, int, int, int) stitch(int y, int x, bool[] connections, int path1, int path2)
+(int, int) stitch(int trace, bool[] connections, int path1, int path2)
 {
-    int y1 = -1, x1 = 0, y2 = 0, x2 = 0;
+    int trace1 = -1, trace2 = -1;
     for (var dir = 0; dir < 4; dir++)
-    {
-        var dY = y + deltaMap[dir, 0];
-        var dX = x + deltaMap[dir, 1];
-
-        if (map[y, x].connections[dir] && !connections[dir])
-        {
-            map[dY, dX].connections[(dir + 2) % 4] = false;
-        }
-        else if (connections[dir])
-        {
-            if (y1 == -1)
+        if (connections[dir])
+            if (trace1 == -1)
             {
-                var (nY, nX) = getOtherCoord(path1, dY, dX);
-                y1 = nY;
-                x1 = nX;
+                if (traceMap[trace].surroundedBy[dir].index == paths[path1].trace1)
+                    trace1 = paths[path1].trace2;
+                else
+                    trace1 = paths[path1].trace1;
             }
             else
             {
-                var (nY, nX) = getOtherCoord(path2, dY, dX);
-                y2 = nY;
-                x2 = nX;
-            }
-        }
-    }
-
-    map[y, x].connections = connections;
-    map[y, x].tile = getShape(connections);
-    map[y, x].options = [map[y, x].tile];
-
-    paths[path1] = (-1, -1, -1, -1);
-    paths[path2] = (-1, -1, -1, -1);
-
-    return (y1, x1, y2, x2);
-}
-
-void connectEnds()
-{
-    // turn new single traces into paths
-    for (var y = 0; y < input.Length; y++)
-        for (var x = 0; x < input[0].Length; x++)
-            if (map[y, x].tile.Equals('.') && map[y, x].options.Count == 1)
-            {
-                map[y, x].tile = map[y, x].options.First();
-                paths.Add((y, x, y, x));
+                if (traceMap[trace].surroundedBy[dir].index == paths[path2].trace1)
+                    trace2 = paths[path2].trace2;
+                else
+                    trace2 = paths[path2].trace1;
             }
 
-    // repair traces that are known but not yet set
-    for (var y = 0; y < input.Length; y++)
-        for (var x = 0; x < input[0].Length; x++)
-            if (map[y, x].tile.Equals('.') && map[y, x].options.Count > 1)
-            {
-                var trace = getShape(map[y, x].connections);
-                if (!trace.Equals('.'))
-                {
-                    map[y, x].tile = trace;
-                    map[y, x].options = [trace];
-                    paths.Add((y, x, y, x));
-                }
-            }
+    traceMap[trace].SetShape(Trace.GetShape(connections));
+
+    paths[path1] = (-1, -1);
+    paths[path2] = (-1, -1);
+
+    return (trace1, trace2);
 }
 
-int getPath(int y, int x)
+class Trace(int index, int y, int x, char shape)
 {
-    for (var p = 0; p < paths.Count; p++)
-        if ((paths[p].y1 == y && paths[p].x1 == x) || (paths[p].y2 == y && paths[p].x2 == x))
-            return p;
-
-    return -1;
-}
-
-(int, int) getOtherCoord(int path, int y, int x)
-{
-    if (paths[path].y1 == y && paths[path].x1 == x)
-        return (paths[path].y2, paths[path].x2);
-    else
-        return (paths[path].y1, paths[path].x1);
-}
-
-static bool[] isOpen(char tile) => [".|LJ".Contains(tile), ".-FL".Contains(tile), ".|F7".Contains(tile), ".-7J".Contains(tile)];
-
-static char getShape(bool[] connections)
-{
-    if (connections[0] && !connections[1] && connections[2] && !connections[3]) return '|';
-    if (!connections[0] && connections[1] && !connections[2] && connections[3]) return '-';
-    if (connections[0] && connections[1] && !connections[2] && !connections[3]) return 'L';
-    if (!connections[0] && connections[1] && connections[2] && !connections[3]) return 'F';
-    if (!connections[0] && !connections[1] && connections[2] && connections[3]) return '7';
-    if (connections[0] && !connections[1] && !connections[2] && connections[3]) return 'J';
-    return '.';
-}
-
-static int getBasePrintTime(char trace) => trace switch
-{
-    '|' => 2,
-    '-' => 3,
-    'F' => 5,
-    '7' => 7,
-    'L' => 11,
-    'J' => 13,
-    _ => 0
-};
-
-class Node(int y, int x, char tile, bool[] connections)
-{
+    public int index = index;
     public int y = y;
     public int x = x;
-    public char tile = tile;
-    public bool[] connections = connections;
-    public HashSet<char> options = [];
+    public char shape = shape;
+    public bool obstruction = shape.Equals('#');
+    public bool damaged = shape.Equals('.');
 
-    public void RemoveOptions()
+    public Trace[] surroundedBy = new Trace[4];
+    public bool[] open = GetOpenStates(shape);
+
+    public bool DeduceShape()
     {
-        if (!connections[0])
+        if (!damaged) return false;
+
+        UpdateOpenStatesBySurroundingTraces();
+
+        var newShape = GetShape(open);
+        if (newShape.Equals('.'))
         {
-            options.Remove('|');
-            options.Remove('L');
-            options.Remove('J');
-        }
-        if (!connections[1])
-        {
-            options.Remove('-');
-            options.Remove('L');
-            options.Remove('F');
-        }
-        if (!connections[2])
-        {
-            options.Remove('|');
-            options.Remove('F');
-            options.Remove('7');
-        }
-        if (!connections[3])
-        {
-            options.Remove('-');
-            options.Remove('7');
-            options.Remove('J');
+            if (surroundedBy[0].open[2] && !surroundedBy[0].damaged && surroundedBy[2].open[0] && !surroundedBy[2].damaged) newShape = '|';
+            if (surroundedBy[1].open[3] && !surroundedBy[1].damaged && surroundedBy[3].open[1] && !surroundedBy[3].damaged) newShape = '-';
+            if (surroundedBy[0].open[2] && !surroundedBy[0].damaged && surroundedBy[1].open[3] && !surroundedBy[1].damaged) newShape = 'L';
+            if (surroundedBy[1].open[3] && !surroundedBy[1].damaged && surroundedBy[2].open[0] && !surroundedBy[2].damaged) newShape = 'F';
+            if (surroundedBy[2].open[0] && !surroundedBy[2].damaged && surroundedBy[3].open[1] && !surroundedBy[3].damaged) newShape = '7';
+            if (surroundedBy[3].open[1] && !surroundedBy[3].damaged && surroundedBy[0].open[2] && !surroundedBy[0].damaged) newShape = 'J';
+
+            if (!surroundedBy[1].open[3] && !surroundedBy[1].damaged && !surroundedBy[3].open[1] && !surroundedBy[3].damaged) newShape = '|';
+            if (!surroundedBy[0].open[2] && !surroundedBy[0].damaged && !surroundedBy[2].open[0] && !surroundedBy[2].damaged) newShape = '-';
         }
 
-        if (options.Count == 1)
-            tile = options.First();
+        if (!newShape.Equals('.'))
+        {
+            SetShape(newShape);
+            return true;
+        }
+
+        return false;
+    }
+
+    public void SetShape(char shape)
+    {
+        this.shape = shape;
+        damaged = false;
+        open = GetOpenStates(shape);
+        UpdateSurroundingTraces();
+    }
+
+    public int GetBasePrintTime() => shape switch
+    {
+        '|' => 2,
+        '-' => 3,
+        'F' => 5,
+        '7' => 7,
+        'L' => 11,
+        'J' => 13,
+        _ => 0
+    };
+
+    private void UpdateOpenStatesBySurroundingTraces()
+    {
+        for (var dir = 0; dir < 4; dir++)
+            if (!surroundedBy[dir].open[(dir + 2) % 4])
+                open[dir] = false;
+    }
+
+    private void UpdateSurroundingTraces()
+    {
+        for (var dir = 0; dir < 4; dir++)
+            if (!surroundedBy[dir].obstruction)
+                surroundedBy[dir].open[(dir + 2) % 4] = open[dir];
+    }
+
+    public static bool[] GetOpenStates(char shape) =>
+        [".|LJ".Contains(shape), ".-FL".Contains(shape), ".|F7".Contains(shape), ".-7J".Contains(shape)];
+
+    public static char GetShape(bool[] open)
+    {
+        if (open[0] && !open[1] && open[2] && !open[3]) return '|';
+        if (!open[0] && open[1] && !open[2] && open[3]) return '-';
+        if (open[0] && open[1] && !open[2] && !open[3]) return 'L';
+        if (!open[0] && open[1] && open[2] && !open[3]) return 'F';
+        if (!open[0] && !open[1] && open[2] && open[3]) return '7';
+        if (open[0] && !open[1] && !open[2] && open[3]) return 'J';
+        return '.';
     }
 }

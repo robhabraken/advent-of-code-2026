@@ -16,7 +16,22 @@ This exercise fills in a lot of unknown tiles, or 'traces' as they call them. Bu
 
 ## Part Two
 
-The second part had me stuck for a while, I couldn't see how to solve this at first. So I started with adding a `prepareOptions()` and `deduceOptions()` function that loop over the board in much the same way, but now I write down all possible trace shapes per tile and remove any that wouldn't be valid. I thought this might help a bit in limiting the amount of possible solutions and maybe deriving the solution, or trying out different sets per unknown group of traces, but this didn't bring me anywhere actually. In hindsight, I think this step isn't necessary at all anymore. But it's still in my solution.
+### TL;DR: my solution
+
+This readme got quite elaborate, because I rebuilt my solution multiple times from the ground up, until I was satisfied with the speed and cleanliness of my solution. In short, what I ended up doing on top of the part 1 solution
+- I start traversing all paths I can already find using DFS: I start on a random trace that isn't damaged and traverse both ways until I find the end of the path, and store that in a list of paths;
+- I store the 'open' state of each (damaged) trace into each direction and update those when I find 'impossible routes or connections';
+- when a damaged trace is left with only two open connections to another tile, I can repair it;
+- I start looking for loops in a very simple way: if the first damaged traces on each end of a path have an 'open' connection to each other, I remove those connections as they aren't possible as they would create a loop;
+- I loop over all damaged traces and see if there are any that can now be repaired (given the new information) - if so, I turn them in a single trace tile length path;
+- I loop over all paths and stitch ends together of paths that touch each other, effectively merging multiple paths into one;
+- I loop over these functions `removeLoops()`, `repairScatteredTraces()` and `stitchPaths()` until there are no damaged traces left.
+
+### Original attempt
+
+Now let's go back to my original journey in a chronological order:
+
+This second part had me stuck for a while, I couldn't see how to solve this at first. So I started with adding a `prepareOptions()` and `deduceOptions()` function that loop over the board in much the same way, but now I write down all possible trace shapes per tile and remove any that wouldn't be valid. I thought this might help a bit in limiting the amount of possible solutions and maybe deriving the solution, or trying out different sets per unknown group of traces, but this didn't bring me anywhere actually. In hindsight, I think this step isn't necessary at all anymore. But it's still in my solution.
 
 _Mind that I want to refactor or even redo my entire p2 solution of today, as I think it can be done in a much better way now that I know how to do it.. I'm happy that I was able to solve it without help, but the code shows the journey to getting there a little too much, and the data structure turned out to be quite awful for what I needed to do. In the end, I stopped optimizing and just looped over the code multiple times to find the answer, but that also reflects in the slow runtime of 936 ms. I think if I write up a fresh approach, it can be done much quicker, more efficient and with less code too._
 
@@ -59,7 +74,7 @@ So I opted for just looping over all code I had written: deduce shapes, prepare 
 
 When finished with AoC 2026, I think I will get back to this one and redo my data structure, so I can traverse the paths and then only loop over the actual loop detection to solve it. But for now, onto day 10!
 
-## Optimization
+### Rebuilt from scratch - 936 ms to 237 ms
 
 After solving all puzzles, I came back to this one (specifically the second part) because I didn't like my solution and thought it was a bit of a mess. I rebuilt the solution from the ground up with the goal I had in mind in the first place: I only wanted to the discovery of possible traces and path traversing once, and then only loop over the part that removed loops, and from there I want to gradually build out the existing paths instead of re-exploring them from scratch each time. I also dropped the heavy `Node` graph with edges and used the 2D array map as the foundational data structure, where each direction has a `bool` value to indicate if there's a valid (or still possible) connection to another trace.
 
@@ -72,4 +87,54 @@ It took me a lot of time to figure out how to do this, and I also needed to do a
 
 And after looping over these quite self-explanatory functions all the traces get repaired, without any further pathfinding!
 
-The upside of all this is that my code now runs in only `237 ms` instead of `936 ms`, also making me reach my 'sub 1 second'-goal for the entire 2026 solution set, and that my code doesn't contain redundant data structures or runs unnecessary duplicate code. Still though, I'm not happy with my solution, as the code still feels quite clunky and it's even more lines than before... there has to be a better data structure and a more efficient approach, which leaves room for a third attempt, but I already spent enough time on this puzzle so I'll leave it at this for now.
+The upside of all this is that my code now runs way faster, also making me reach my 'sub 1 second'-goal for the entire 2026 solution set, and that my code doesn't contain redundant data structures or runs unnecessary duplicate code. Still though, I'm not happy with my solution, as the code still feels quite clunky and it's even more lines than before... there has to be a better data structure and a more efficient approach, which leaves room for a third attempt, but I already spent enough time on this puzzle so I'll leave it at this for now.
+
+### Further optimization and Object Oriented rebuild - 236 ms to 118 ms
+
+I gave my solution some more thought, and came to the conclusion that I liked my algorithm but not the way I implemented it. I stuck to the grid structure too much, had too much loops (grid scans), and I spotted even more unnecessary logic (the 'option deduction'). So I started over from scratch _again_, this time based on my second implementation from a functional perspective, but with a number of changes. I:
+- took a way more object oriented approach, where each trace kept track of its own state and updated their neighbours accordingly;
+- stored references to neighbours in each trace object, so I didn't have to constantly walk over the grid to look them up;
+- moved the shape deduction logic into the `Trace` object itself, so I can make it guard its own integrity;
+- removed a lot of grid scanning code, as I now can use object references for everything (also for traversing paths);
+- removed the option deduction, I simple only need to know whether a trace is still damaged (equals more options) or not;
+- kept track of the list of damaged traces and looped over that instead of the entire grid to repair traces;
+- and renamed the functions and class names and members to be more descriptive.
+
+This not only kept my code cleaner, smaller, and easier to follow, but also made it possible to ensure updated states on all traces, damaged or not. And due to the option deducting being removed, and the shape deduction being object specific, I can now specifically update touched traces that I am repairing instead of doing full scans to update the state of the entire mainboard.
+
+This makes the number of loops way lower, and my search space automatically shrinks due to the `List<Trace> damagedTraces` getting smaller when repairing the board, as well as the number of paths in the `List<(Trace, Trace)>` collection (the more traces I repair the longer the paths get and thus the less paths I have, and thus the less checks for loops on each iteration). The latter already was the case for my previous solutions, but due to the inefficient data structure I still had to do numerous scans of the entire grid. By being able to drop that, I can now really leverage my shrinking search space characteristic of the algorithm.
+
+On top of my main loop, my core loop now is:
+- `removeLoops();`
+- `repairScatteredTraces();` _(this used to be connectEnds(), but I removed some now redundant code and now only focus on isolated traces)_
+- `stitchPaths();`
+I also don't have to do a duplicate stitch paths anymore, and I don't have to recall `deduceOptions()` multiple times - in fact, that whole function and logic disappeared from my algorithm! As mentioned above, I found out my algorithm works fine without scrapping options along the way, a trace is either repaired or damaged, and based on the amount of open connections to other traces I know when I can decisively repair a trace.
+
+I now can repair the entire mainboard in just 17 passes, and apart from the first one, none of the 16 following passes does a grid scan anymore, at all:
+```
+Initial state: 13278 damaged traces
+ 1: 1960 damaged traces
+ 2:  749 damaged traces
+ 3:  418 damaged traces
+ 4:  233 damaged traces
+ 5:  151 damaged traces
+ 6:   96 damaged traces
+ 7:   63 damaged traces
+ 8:   47 damaged traces
+ 9:   40 damaged traces
+10:   36 damaged traces
+11:   30 damaged traces
+12:   28 damaged traces
+13:   24 damaged traces
+14:   16 damaged traces
+15:   11 damaged traces
+16:    6 damaged traces
+17:    0 damaged traces
+```
+Unsurprisingly though (or not?), my solution was considerably slower than the last one (330 ms)! But I think it looks and reads way better, I am way more proud of the solution now, and it's even 160 lines of code smaller! Still, the object comparison I think is quite heavy. Having objects is easy, but checking if trace object match each other (for the stithcing for example) is costly.
+
+So I changed two more things:
+- I switched to 1D array instead of 2D array for my `traceMap[]` so I can now use a single integer as a position index;
+- I changed the path object tuple to an integer index tuple for referencing objects in the grid, which works fine for look up, but makes a comparison an integer comparsion instead of an `Object.Equals()` which is way faster.
+
+This way, I can still read properties from objects when I have a _known_ reference, but when I'm scanning and comparing objects, I can use value type int variables. This made all the difference! The runtime of this version dropped to `117.9 ms`, which is even twice as fast as my second version. Now I'm happy with the code, the algorithm / logic, and the performance!
