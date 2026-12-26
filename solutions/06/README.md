@@ -1,4 +1,4 @@
-# Solutions to Day 6: 
+# Solutions to Day 6: Obscured Airfield
 
 *For the puzzle description, see [Advent of Code 2026 - Day 6](https://adventofcode.com/2026/day/6).*
 
