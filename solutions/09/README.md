@@ -108,6 +108,7 @@ On top of my main loop, my core loop now is:
 - `removeLoops();`
 - `repairScatteredTraces();` _(this used to be connectEnds(), but I removed some now redundant code and now only focus on isolated traces)_
 - `stitchPaths();`
+
 I also don't have to do a duplicate stitch paths anymore, and I don't have to recall `deduceOptions()` multiple times - in fact, that whole function and logic disappeared from my algorithm! As mentioned above, I found out my algorithm works fine without scrapping options along the way, a trace is either repaired or damaged, and based on the amount of open connections to other traces I know when I can decisively repair a trace.
 
 I now can repair the entire mainboard in just 17 passes, and apart from the first one, none of the 16 following passes does a grid scan anymore, at all:
