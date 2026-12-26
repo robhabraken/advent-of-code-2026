@@ -28,16 +28,16 @@ foreach (var light in lights.Values)
         break;
     }
 
-var pathA = new List<int>();
+var currentPath = new List<int>();
 var previousPath = cornerPaths[0];
-for (var i = 1; i <= cornerPaths[0].Count / 2; i++)
+for (var i = 1; i <= cornerPaths[1].Count / 2; i++)
 {
-    pathA = [];
-    walkAdjacent(cornerPaths[1][i], previousPath, pathA, 0);
-    previousPath = pathA;
+    currentPath = [];
+    walkAdjacent(cornerPaths[1][i], previousPath, currentPath, 0);
+    previousPath = currentPath;
 }
 
-Console.WriteLine(pathA[pathA.Count / 2]);
+Console.WriteLine(currentPath[currentPath.Count / 2]);
 
 void walkEdges(int startId, List<int> visited, int steps)
 {
