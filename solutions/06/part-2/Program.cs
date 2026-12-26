@@ -1,7 +1,6 @@
 var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\06\\input.txt");
 
 var lights = new Dictionary<int, Light>();
-
 foreach (var line in input)
 {
     var ids = line.Replace('-', ',').Split(',').Select(int.Parse).ToArray();
@@ -55,12 +54,12 @@ for (var i = 1; i < cornerPaths[1].Count; i++)
 }
 
 // instruction coordinates
-(int x, int y) coordinate1 = (47, 30);
-(int x, int y) coordinate2 = (29, 59);
-(int x, int y) coordinate3 = (56, 35);
+(int x1, int y1) = (47, 30);
+(int x2, int y2) = (29, 59);
+(int x3, int y3) = (56, 35);
 
 // flip axes if grid is rotated
-if (Math.Abs(lights[3].x - lights[1].x) != Math.Abs(coordinate3.x - coordinate1.x))
+if (Math.Abs(lights[3].x - lights[1].x) != Math.Abs(x3 - x1))
 {
     (lights[1].x, lights[1].y) = (lights[1].y, lights[1].x);
     (lights[2].x, lights[2].y) = (lights[2].y, lights[2].x);
@@ -69,14 +68,10 @@ if (Math.Abs(lights[3].x - lights[1].x) != Math.Abs(coordinate3.x - coordinate1.
 }
 
 // flip polarity of coordinate system if not equal
-var xFactor = (lights[3].x - lights[1].x) - (coordinate3.x - coordinate1.x) == 0 ? 1 : -1;
-var yFactor = (lights[3].y - lights[1].y) - (coordinate3.y - coordinate1.y) == 0 ? 1 : -1;
+var xFactor = (lights[3].x - lights[1].x) - (x3 - x1) == 0 ? 1 : -1;
+var yFactor = (lights[3].y - lights[1].y) - (y3 - y1) == 0 ? 1 : -1;
 
-// apply transformation on light 2026
-var x2026 = coordinate2.x + ((lights[2026].x - lights[2].x) * xFactor);
-var y2026 = coordinate2.y + ((lights[2026].y - lights[2].y) * yFactor);
-
-Console.WriteLine($"{x2026},{y2026}");
+Console.WriteLine($"{x2 + ((lights[2026].x - lights[2].x) * xFactor)},{y2 + ((lights[2026].y - lights[2].y) * yFactor)}");
 
 void walkEdges(int startId, List<int> visited, int steps)
 {

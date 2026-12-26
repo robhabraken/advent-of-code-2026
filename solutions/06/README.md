@@ -44,9 +44,9 @@ The first light I encounter that sits on a corner will be my `0,0` point, I just
 
 Then I've hard coded the puzzle input coordinates (my code would work as well if you would change those to other values):
 ```
-(int x, int y) coordinate1 = (47, 30);
-(int x, int y) coordinate2 = (29, 59);
-(int x, int y) coordinate3 = (56, 35);
+(int x1, int y1) = (47, 30);
+(int x2, int y2) = (29, 59);
+(int x3, int y3) = (56, 35);
 ```
 I fix the orientation and rotation of the grid as follows:
 - I check the distance on the x-axis between coordinate 1 and 3, if that isn't the same as in the given coordinates, I need to flip the `x` and `y` coordinates (which actually is the same as rotating the grid 90 degrees). This is true because if the grid is in the same orientation as the reference coordinates, the distance between coordinate 1 and 3 would be `9` on the x-axis and `5` on the y-axis. I take the absolute value of the difference to ignore direction, but at least the distance should be equal. If not, the grid is rotated (and I would find `5` on the x-axis and `9` on the y-axis here). If the `Abs` value between the `x` values of my grid's `light 3` minus `light 1` does not match that of the reference coordinates, I simply swap all `x` and `y` values in my grid.
@@ -54,6 +54,6 @@ I fix the orientation and rotation of the grid as follows:
 
 Then I simply take coordinate 2 and add the resulting difference between _my_ `light 2026` and `light 2` on each axis, while also multiplying each axis with its own factor to fix the polarity:
 ```
-var x2026 = coordinate2.x + ((lights[2026].x - lights[2].x) * xFactor);
-var y2026 = coordinate2.y + ((lights[2026].y - lights[2].y) * yFactor);
+var x2026 = x2 + ((lights[2026].x - lights[2].x) * xFactor);
+var y2026 = y2 + ((lights[2026].y - lights[2].y) * yFactor);
 ```
