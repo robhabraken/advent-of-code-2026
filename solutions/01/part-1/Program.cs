@@ -1,8 +1,8 @@
-var lines = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\01\\input.txt");
+var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\01\\input.txt");
 
 var ids = new Dictionary<int, int>();
 
-foreach (var line in lines)
+foreach (var line in input)
 {
     var id = int.Parse(line);
     if (ids.ContainsKey(id))
