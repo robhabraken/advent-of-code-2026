@@ -88,3 +88,14 @@ Looking back, it's quite easy to summarize: **add every section of the `prev` ra
 Now we've got this cleared, it's a matter of looping over the instructions, creating a new set of ranges each time, and compacting them by merging the ranges (because the individual ranges produce different overlapping ranges for the previous instruction).
 
 Lastly, we just count the size of each range and add that to my answer!
+
+### Optimization - from 260 ms to 62 ms
+
+I didn't understand why this solution took so long, as the calculations are quite straight forward and the solution space isn't _that_ big using the ranges approach. I tried a few things to see what the issue was, and landed on the fact that I created new collection objects and new `Range` objects for each instruction. Also, I recreated temporary list objects in each loop as well. To fix this I changed the following:
+- removed the custom `Range` class and used a `(long from, long to)` tuple instead;
+- changed my `Reverse()` function from returning a new list to insert directly into a given existing list (as a parameter);
+- moved the declaration of my `newRangeList` object outside of the loop and reused it for each instruction;
+- swapped the `locationIdRanges` and `newRangeList` for each run to reuse their memory across iterations;
+- moved the merge logic into the loop to do an in-place sort and in-place merge (same logic).
+
+This saves _a lot_ of object allocations and resulted in a much faster runtime (4x faster!), with the exact same algorithm and logic.

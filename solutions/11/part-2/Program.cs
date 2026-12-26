@@ -6,50 +6,53 @@ foreach (var line in input)
     instructions.Add(new Instruction(line));
 instructions.Reverse();
 
-var locationIdRanges = new List<Range>() { new(2026, 2026) };
+var locationIdRanges = new List<(long from, long to)> { (2026, 2026) };
+var newRangeList = new List<(long from, long to)>();
+
 foreach (var instruction in instructions)
 {
-    var newRangeList = new List<Range>();
+    newRangeList.Clear();
     foreach (var acc in locationIdRanges)
+        instruction.Reverse(acc, newRangeList);
+
+    if (instruction.conditional)
     {
-        var accRanges = instruction.Reverse(acc);
-        foreach (var range in accRanges)
-            newRangeList.Add(range);
+        // sort in-place
+        newRangeList.Sort((a, b) => a.from.CompareTo(b.from));
+
+        // merge in-place
+        int index = 0;
+        var current = newRangeList[0];
+
+        for (var i = 1; i < newRangeList.Count; i++)
+        {
+            var next = newRangeList[i];
+            if (next.from <= current.to + 1)
+            {
+                if (next.to > current.to)
+                    current.to = next.to;
+            }
+            else
+            {
+                newRangeList[index++] = current;
+                current = next;
+            }
+        }
+        newRangeList[index++] = current;
+
+        // trim the stale, unmerged tail left over after overwriting the front of the list
+        newRangeList.RemoveRange(index, newRangeList.Count - index);
     }
 
-    locationIdRanges = newRangeList;
-    
-    if (instruction.conditional)
-        locationIdRanges = mergeRanges(locationIdRanges);
+    // swap the two lists to reuse their memory next iteration
+    (locationIdRanges, newRangeList) = (newRangeList, locationIdRanges);
 }
 
 var answer = 0L;
-foreach (var range in locationIdRanges)
-    answer += range.to - range.from + 1;
+foreach (var (from, to) in locationIdRanges)
+    answer += to - from + 1;
 
 Console.WriteLine(answer);
-
-static List<Range> mergeRanges(List<Range> ranges)
-{
-    var sorted = ranges.OrderBy(r => r.from).ToList();
-    var merged = new List<Range> { sorted[0] };
-
-    for (var i = 1; i < sorted.Count; i++)
-    {
-        var current = sorted[i];
-        var lastMerged = merged[^1];
-
-        if (current.from <= lastMerged.to + 1)
-        {
-            if (current.to > lastMerged.to)
-                lastMerged.to = current.to;
-        }
-        else
-            merged.Add(current);
-    }
-
-    return merged;
-}
 
 class Instruction
 {
@@ -80,11 +83,10 @@ class Instruction
             value = long.Parse(elements[0]);
     }
 
-    public List<Range> Reverse(Range acc)
+    public void Reverse((long from, long to) acc, List<(long, long)> resultSet)
     {
-        var resultSet = new List<Range>();
+        (long from, long to) previousAcc = (0, 0);
 
-        var previousAcc = new Range(0, 0);
         if (add)
         {
             previousAcc.from = acc.from - value;
@@ -95,7 +97,9 @@ class Instruction
             previousAcc.from = value - acc.from;
             previousAcc.to = value - acc.to;
         }
-        previousAcc.Sort();
+
+        if (previousAcc.from > previousAcc.to)
+            (previousAcc.from, previousAcc.to) = (previousAcc.to, previousAcc.from);
 
         if (!conditional)
             resultSet.Add(previousAcc);
@@ -110,9 +114,9 @@ class Instruction
 
             // else if the previous range partially satisfied the condition, split up the range to keep the part that did
             else if (conditionOperator.Equals('<') && previousAcc.from <= conditionValue - 1)
-                resultSet.Add(new Range(previousAcc.from, conditionValue - 1));
+                resultSet.Add((previousAcc.from, conditionValue - 1));
             else if (conditionOperator.Equals('>') && conditionValue + 1 <= previousAcc.to)
-                resultSet.Add(new Range(conditionValue + 1, previousAcc.to));
+                resultSet.Add((conditionValue + 1, previousAcc.to));
 
             // if the acc range doesn't satisfy the condition at all, that range stays (the same)
             if (((conditionOperator.Equals('<') && acc.from >= conditionValue) ||
@@ -123,23 +127,9 @@ class Instruction
             
             // else if the acc range partially satisfies the condition, keep the part that doesn't (this is carried over past the instruction)
             else if (conditionOperator.Equals('<') && acc.to >= conditionValue)
-                resultSet.Add(new Range(conditionValue, acc.to));
+                resultSet.Add((conditionValue, acc.to));
             else if (conditionOperator.Equals('>') && acc.from <= conditionValue)
-                resultSet.Add(new Range(acc.from, conditionValue));
+                resultSet.Add((acc.from, conditionValue));
         }
-
-        return resultSet;
-    }
-}
-
-class Range(long from, long to)
-{
-    public long from = from;
-    public long to = to;
-
-    public void Sort()
-    {
-        if (from > to)
-            (from, to) = (to, from);
     }
 }
