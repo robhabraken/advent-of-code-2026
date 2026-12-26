@@ -29,42 +29,54 @@ foreach (var light in lights.Values)
     }
 
 for (var i = 0; i < cornerPaths[0].Count; i++)
-    if (cornerPaths[0][i] == 1 || cornerPaths[0][i] == 3 || cornerPaths[0][i] == 2026)
+    if ((cornerPaths[0][i] >= 1 && cornerPaths[0][i] <= 3) || cornerPaths[0][i] == 2026)
     {
         var light = lights[cornerPaths[0][i]];
         light.y = 0;
         light.x = i;
     }
 
-var pathA = new List<int>();
+var currentPath = new List<int>();
 var previousPath = cornerPaths[0];
-for (var i = 1; i < cornerPaths[0].Count; i++)
+for (var i = 1; i < cornerPaths[1].Count; i++)
 {
-    pathA = [];
-    walkAdjacent(cornerPaths[1][i], previousPath, pathA, 0);
+    currentPath = [];
+    walkAdjacent(cornerPaths[1][i], previousPath, currentPath, 0);
 
-    for (var j = 0; j < pathA.Count; j++)
-        if (pathA[j] == 1 || pathA[j] == 3 || pathA[j] == 2026)
+    for (var j = 0; j < currentPath.Count; j++)
+        if ((currentPath[j] >= 1 && currentPath[j] <= 3) || currentPath[j] == 2026)
         {
-            var light = lights[pathA[j]];
+            var light = lights[currentPath[j]];
             light.y = i;
             light.x = j;
         }
 
-    previousPath = pathA;
+    previousPath = currentPath;
 }
 
-// this part needs rethinking, as it only seems to work for my input set
-// I think the rotation isn't accounted for (properly or agnosticly)
-int factorY = 1, factorX = 1;
-if (lights[3].y < lights[1].y) factorY = -1;
-if (lights[3].x < lights[1].x) factorX = -1;
+// instruction coordinates
+(int x, int y) coordinate1 = (47, 30);
+(int x, int y) coordinate2 = (29, 59);
+(int x, int y) coordinate3 = (56, 35);
 
-lights[2026].y = (lights[2026].y - lights[1].y) * factorY + 47; // -> should be 38 for other input set
-lights[2026].x = (lights[2026].x - lights[1].x) * factorX + 30; // -> should be 37 for other input set
-// this part needs rethinking
+// flip axes if grid is rotated
+if (Math.Abs(lights[3].x - lights[1].x) != Math.Abs(coordinate3.x - coordinate1.x))
+{
+    (lights[1].x, lights[1].y) = (lights[1].y, lights[1].x);
+    (lights[2].x, lights[2].y) = (lights[2].y, lights[2].x);
+    (lights[3].x, lights[3].y) = (lights[3].y, lights[3].x);
+    (lights[2026].x, lights[2026].y) = (lights[2026].y, lights[2026].x);
+}
 
-Console.WriteLine($"{lights[2026].y},{lights[2026].x}");
+// flip polarity of coordinate system if not equal
+var xFactor = (lights[3].x - lights[1].x) - (coordinate3.x - coordinate1.x) == 0 ? 1 : -1;
+var yFactor = (lights[3].y - lights[1].y) - (coordinate3.y - coordinate1.y) == 0 ? 1 : -1;
+
+// apply transformation on light 2026
+var x2026 = coordinate2.x + ((lights[2026].x - lights[2].x) * xFactor);
+var y2026 = coordinate2.y + ((lights[2026].y - lights[2].y) * yFactor);
+
+Console.WriteLine($"{x2026},{y2026}");
 
 void walkEdges(int startId, List<int> visited, int steps)
 {
