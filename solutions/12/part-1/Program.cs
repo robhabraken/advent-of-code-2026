@@ -52,23 +52,25 @@ class Room(char name)
 
     public void DiscoverMundaneMap()
     {
+        var size = mundane.Count * mundane[0].Length;
         for (var entry = 0; entry < 4; entry++)
-            TraverseMundane([], entry, Entries[entry, 0], Entries[entry, 1]);
+            TraverseMundane(new bool[size], entry, Entries[entry, 0], Entries[entry, 1], 1);
     }
-    
-    public void TraverseMundane(List<int> visited, int entry, int y, int x)
+
+    public void TraverseMundane(bool[] visited, int entry, int y, int x, int steps)
     {
         var index = y * mundane.Count + x;
 
-        if (visited.Contains(index)) return;
+        if (visited[index]) return;
 
-        visited.Add(index);
+        visited[index] = true;
 
-        if (visited.Count > 1)
+        if (steps > 1)
             for (var exit = 0; exit < 4; exit++)
                 if (Entries[exit, 0] == y && Entries[exit, 1] == x)
                 {
-                    stepCount[entry, exit, 0] = visited.Count;
+                    stepCount[entry, exit, 0] = steps;
+                    visited[index] = false;
                     return;
                 }
 
@@ -78,22 +80,24 @@ class Room(char name)
             var dX = x + DeltaMap[dir, 1];
 
             if (dY >= 0 && dY < mundane.Count && dX >= 0 && dX < mundane[0].Length && mundane[dY][dX].Equals('.'))
-                TraverseMundane([.. visited], entry, dY, dX);
+                TraverseMundane(visited, entry, dY, dX, steps + 1);
         }
+
+        visited[index] = false;
     }
 
     public void BuildGraph(Dictionary<char, Room> allRooms, int level)
     {
         var height = recursive.Count;
         var width = recursive[0].Length;
-        var map = new Dictionary<(int y, int x, int direction), Node>();
+        var map = new Node[recursive.Count, recursive[0].Length, 4];
 
         // create nodes, 4 for each tile (per entry/exit)
         for (var y = 0; y < height; y++)
             for (var x = 0; x < width; x++)
                 for (var dir = 0; dir < 4; dir++)
-                    map.Add((y, x, dir), new Node(y, x,
-                        (y == 0 && dir == 0) || (x == width - 1 && dir == 1) || (y == height - 1 && dir == 2) || (x == 0 && dir == 3)));
+                    map[y, x, dir] = new Node(y, x,
+                        (y == 0 && dir == 0) || (x == width - 1 && dir == 1) || (y == height - 1 && dir == 2) || (x == 0 && dir == 3));
 
         // connect neighbords based on if we can reach an exit
         for (var y = 0; y < height; y++)
@@ -111,23 +115,23 @@ class Room(char name)
                         var steps = allRooms[currentRoom].stepCount[from, dir, level];
                         if (steps > 0)
                         {
-                            var fromNode = map[(y, x, from)];
+                            var fromNode = map[y, x, from];
                             if (fromNode != null)
                             {
                                 Node? toNode = null;
                                 if (dY >= 0 && dY < height && dX >= 0 && dX < width)
-                                    toNode = map[(dY, dX, (dir + 2) % 4)]; // reversed direction due to target's perspective
+                                    toNode = map[dY, dX, (dir + 2) % 4]; // reversed direction due to target's perspective
                                 else if (dY < 0 && from != 0)
-                                    toNode = map[(y, x, 0)];
+                                    toNode = map[y, x, 0];
                                 else if (dY == height && from != 2)
-                                    toNode = map[(y, x, 2)];
+                                    toNode = map[y, x, 2];
                                 else if (dX < 0 && from != 3)
-                                    toNode = map[(y, x, 3)];
+                                    toNode = map[y, x, 3];
                                 else if (dX == width && from != 1)
-                                    toNode = map[(y, x, 1)];
+                                    toNode = map[y, x, 1];
 
                                 if (toNode != null)
-                                    fromNode.neighbors.Add(toNode, steps);
+                                    fromNode.AddNeighbor(dir, toNode, steps);
                             }
                         }
                     }
@@ -141,14 +145,14 @@ class Room(char name)
             var y = Entries[entry, 0];
             var x = Entries[entry, 1];
 
-            if (y == 0 && map[(y, x, 0)].neighbors.Count > 0)
-                TraverseGraph([], map[(y, x, 0)], 0, level + 1);
-            else if (x == width - 1 && map[(y, x, 1)].neighbors.Count > 0)
-                TraverseGraph([], map[(y, x, 1)], 0, level + 1);
-            else if (y == height - 1 && map[(y, x, 2)].neighbors.Count > 0)
-                TraverseGraph([], map[(y, x, 2)], 0, level + 1);
-            else if (x == 0 && map[(y, x, 3)].neighbors.Count > 0)
-                TraverseGraph([], map[(y, x, 3)], 0, level + 1);
+            if (y == 0 && map[y, x, 0].neighborCount > 0)
+                TraverseGraph([], map[y, x, 0], 0, level + 1);
+            else if (x == width - 1 && map[y, x, 1].neighborCount > 0)
+                TraverseGraph([], map[y, x, 1], 0, level + 1);
+            else if (y == height - 1 && map[y, x, 2].neighborCount > 0)
+                TraverseGraph([], map[y, x, 2], 0, level + 1);
+            else if (x == 0 && map[y, x, 3].neighborCount > 0)
+                TraverseGraph([], map[y, x, 3], 0, level + 1);
         }
     }
 
@@ -173,11 +177,15 @@ class Room(char name)
             }
 
             stepCount[from, to, level] = steps;
+            visited.Remove(here);
             return;
         }
 
-        foreach (var neighbor in here.neighbors.Keys)
-            TraverseGraph([.. visited], neighbor, steps + here.neighbors[neighbor], level);
+        for (var dir = 0; dir < 4; dir++)
+            if (here.neighbors[dir].node != null)
+                TraverseGraph(visited, here.neighbors[dir].node, steps + here.neighbors[dir].cost, level);
+
+        visited.Remove(here);
     }
 }
 
@@ -187,6 +195,13 @@ class Node(int y, int x, bool edge)
     public int x = x;
 
     public bool edge = edge;
+    public int neighborCount = 0;
 
-    public Dictionary<Node, long> neighbors = [];
+    public (Node node, long cost)[] neighbors = new (Node, long)[4];
+
+    public void AddNeighbor(int direction, Node node, long cost)
+    {
+        neighbors[direction] = (node, cost);
+        neighborCount++;
+    }
 }
