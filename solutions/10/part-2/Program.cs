@@ -63,11 +63,10 @@ void parseRegion()
 
         stepQueue = [];
         stepQueue.Enqueue((region.shelterIndexes[a], 0, 0, 0, 0));
-        var visited = new List<int>();
         while (stepQueue.Count > 0)
         {
             var (index, up, right, down, left) = stepQueue.Dequeue();
-            setDistances(region, a, visited, index, up, right, down, left);
+            setDistances(region, a, index, up, right, down, left);
         }
     }
 
@@ -75,15 +74,14 @@ void parseRegion()
     regionMap = [];
 }
 
-void setDistances(Region region, int area, List<int> visited, int currentIndex, int up, int right, int down, int left)
+void setDistances(Region region, int area, int currentIndex, int up, int right, int down, int left)
 {
-    visited.Add(currentIndex);
     region.distances[area, currentIndex] = (up, right, down, left);
 
     for (var dir = 0; dir < 4; dir++)
     {
         var previousIndex = region.steps[area, currentIndex, dir];
-        if (previousIndex != currentIndex && !visited.Contains(previousIndex))
+        if (previousIndex != currentIndex && region.distances[area, previousIndex].Item1 == -1) // -1 means not visited yet
             stepQueue.Enqueue((previousIndex, dir == 0 ? up + 1 : up, dir == 1 ? right + 1 : right,
                                               dir == 2 ? down + 1 : down, dir == 3 ? left + 1 : left));
     }
@@ -141,7 +139,7 @@ class Region
                 var ng = g + 1;
                 var nextKey = Encode(nextPos);
 
-                if (!gScore.ContainsKey(nextKey) || ng < gScore[nextKey])
+                if (!gScore.TryGetValue(nextKey, out int gExisting) || ng < gExisting)
                 {
                     gScore[nextKey] = ng;
                     queue.Enqueue((ng, [.. nextPos]), ng + nh);

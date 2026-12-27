@@ -75,9 +75,13 @@ I tried a few different things, actually from a coding perspective an `int[4]` a
 
 I was suprised to see this cut my runtime in half! It makes sense though, as it is now much better at estimating the probable shortest distance and it doesn't try and discover paths that _seem_ short but in reality aren't because robots are fighting eachother direction-wise.
 
-### Dropping string concatenation - 236 to 124 ms
+### Dropping string concatenation - 236 ms to 124 ms
 Still the `CreateKey()` function used string concatenation and I didn't like that for performance reasons. I initially wanted to pack all values in a single integer value, but since one of the regions contained 12 (!) robots / areas, this didn't even fit into a `long` value. Then I came up with an idea, what if I split the values into two separate `long` values and pair them into a tuple?  The first 6 robot positions are stored in the first key and for robot 7 to 12 we have a second key. If there are only 4 robots, the second key stays empty. That's fine.
 
 First I used a multiplier, but then decided to switch to bit shifting to pack the robot positions into a single value for even more performance (and obscurity, but that's allowed for AoC I think). There is an issue though, even two `long` values don't have enough room for 12 separate values, so value 6 and 12 (indexes 5 and 11 actually) make the values flip and go negative. They are unique though, so that's fine. The only issue being I cannot decode them anymore, but I don't actually need that, so that's fine. That's when I decided to name this function `Encode()` because I am encoding the separate robot positions into a unique key that's meant for one way encryption anyway.
 
 I think I ended up with a very efficient and elegant solution, and I never thought I would get it to be this fast. I did have to do a bit of research for this puzzle to be able to solve it, but I learned a lot about heuristics and combined state searches!
+
+### Another tiny optimization - 124 ms to 119 ms
+
+I shaved off another 5 milliseconds by removing the `List<int> visited` collection in my BFS based `setDistances()` function, as I already know if I didn't visit a tile yet, because then its value should be `-1`. Also, I changed the `gScore.ContainsKey()` followed by comparing that key (and thus looking it up twice) into using `gSore.TryGetValue()`.
