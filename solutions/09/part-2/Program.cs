@@ -4,7 +4,8 @@ var deltaMap = new int[4, 2] { { -1, 0 }, { 0, 1 }, { 1, 0 }, { 0, -1 } };
 
 bool[] discovered;
 List<(int trace1, int trace2)> paths;
-Queue<(List<int> visited, int current)> traverseQueue;
+Queue<(int start, int previous, int current)> traverseQueue;
+int[] pathAtEndpoint;
 
 // build objects
 var border = new Trace(-1, -1, -1, '#');
@@ -69,21 +70,23 @@ Console.WriteLine(printTime);
 void discoverPaths()
 {
     paths = [];
-    discovered = new bool[input.Length * input[0].Length];
-    traverseQueue = new Queue<(List<int> visited, int current)>();
+    discovered = new bool[traceMap.Length];
+    traverseQueue = new Queue<(int start, int previous, int current)>();
+    pathAtEndpoint = new int[traceMap.Length];
+
     for (var i = 0; i < traceMap.Length; i++)
         if (!traceMap[i].damaged && !discovered[i])
         {
-            traversePath([], i);
+            traversePath(i, i, i);
             while (traverseQueue.Count > 0)
             {
-                var (visited, current) = traverseQueue.Dequeue();
-                traversePath(visited, current);
+                var (start, previous, current) = traverseQueue.Dequeue();
+                traversePath(start, previous, current);
             }
         }
 }
 
-void traversePath(List<int> visited, int current)
+void traversePath(int start, int previous, int current)
 {
     if (traceMap[current].damaged)
     {
@@ -91,27 +94,24 @@ void traversePath(List<int> visited, int current)
         {
             // join paths discoverd from same originating trace
             var (previousTrace1, previousTrace2) = paths[^1];
-            if (previousTrace1.Equals(visited[0]))
-                paths[^1] = (visited[^1], previousTrace2);
+            if (previousTrace1.Equals(start))
+                paths[^1] = (previous, previousTrace2);
             else
-                paths.Add((visited[0], visited[^1]));
+                paths.Add((start, previous));
         }
         else
-            paths.Add((visited[0], visited[^1]));
+            paths.Add((start, previous));
 
         return;
     }
 
-    if (visited.Contains(current)) return;
+    if (discovered[current]) return;
 
-    var previous = visited.Count > 0 ? visited[^1] : current;
-
-    visited.Add(current);
     discovered[current] = true;
 
     for (var dir = 0; dir < 4; dir++)
         if (traceMap[current].open[dir] && traceMap[current].surroundedBy[dir].index != previous)
-            traverseQueue.Enqueue(([.. visited], traceMap[current].surroundedBy[dir].index));
+            traverseQueue.Enqueue((start, current, traceMap[current].surroundedBy[dir].index));
 }
 
 void removeLoops()
@@ -179,6 +179,8 @@ void stitchPaths()
     {
         changed = false;
 
+        rebuildEndpointMap();
+
         var newPaths = new List<(int trace1, int trace2)>();
         for (var p = 0; p < paths.Count; p++)
         {
@@ -189,64 +191,64 @@ void stitchPaths()
             {
                 if (traceMap[paths[p].trace1].open[dir1])
                 {
-                    for (var p1 = 0; p1 < paths.Count && !changed1; p1++)
+                    var neighbour = traceMap[paths[p].trace1].surroundedBy[dir1].index;
+                    var p1 = pathAtEndpoint[neighbour];
+
+                    if (p1 != -1 && p != p1)
                     {
-                        if (p != p1)
+                        if (paths[p1].trace1 == neighbour && paths[p1].trace2 == neighbour)
                         {
-                            var neighbour = traceMap[paths[p].trace1].surroundedBy[dir1].index;
-                            if (paths[p1].trace1 == neighbour && paths[p1].trace2 == neighbour)
-                            {
-                                paths[p] = (neighbour, paths[p].trace2);
-                                paths[p1] = (-1, -1);
-                                changed1 = true;
-                            }
-                            else if (paths[p1].trace1 == neighbour)
-                            {
-                                paths[p] = (paths[p1].trace2, paths[p].trace2);
-                                paths[p1] = (-1, -1);
-                                changed1 = true;
-                            }
-                            else if (paths[p1].trace2 == neighbour)
-                            {
-                                paths[p] = (paths[p1].trace1, paths[p].trace2);
-                                paths[p1] = (-1, -1);
-                                changed1 = true;
-                            }
+                            paths[p] = (neighbour, paths[p].trace2);
+                            paths[p1] = (-1, -1);
+                            changed1 = true;
+                        }
+                        else if (paths[p1].trace1 == neighbour)
+                        {
+                            paths[p] = (paths[p1].trace2, paths[p].trace2);
+                            paths[p1] = (-1, -1);
+                            changed1 = true;
+                        }
+                        else if (paths[p1].trace2 == neighbour)
+                        {
+                            paths[p] = (paths[p1].trace1, paths[p].trace2);
+                            paths[p1] = (-1, -1);
+                            changed1 = true;
                         }
                     }
                 }
 
                 if (traceMap[paths[p].trace2].open[dir1])
                 {
-                    for (var p2 = 0; p2 < paths.Count && !changed2; p2++)
+                    var neighbour = traceMap[paths[p].trace2].surroundedBy[dir1].index;
+                    var p2 = pathAtEndpoint[neighbour];
+
+                    if (p2 != -1 && p != p2)
                     {
-                        if (p != p2)
+                        if (paths[p2].trace1 == neighbour && paths[p2].trace2 == neighbour)
                         {
-                            var neighbour = traceMap[paths[p].trace2].surroundedBy[dir1].index;
-                            if (paths[p2].trace1 == neighbour && paths[p2].trace2 == neighbour)
-                            {
-                                paths[p] = (paths[p].trace1, neighbour);
-                                paths[p2] = (-1, -1);
-                                changed2 = true;
-                            }
-                            else if (paths[p2].trace1 == neighbour)
-                            {
-                                paths[p] = (paths[p].trace1, paths[p2].trace2);
-                                paths[p2] = (-1, -1);
-                                changed2 = true;
-                            }
-                            else if (paths[p2].trace2 == neighbour)
-                            {
-                                paths[p] = (paths[p].trace1, paths[p2].trace1);
-                                paths[p2] = (-1, -1);
-                                changed2 = true;
-                            }
+                            paths[p] = (paths[p].trace1, neighbour);
+                            paths[p2] = (-1, -1);
+                            changed2 = true;
+                        }
+                        else if (paths[p2].trace1 == neighbour)
+                        {
+                            paths[p] = (paths[p].trace1, paths[p2].trace2);
+                            paths[p2] = (-1, -1);
+                            changed2 = true;
+                        }
+                        else if (paths[p2].trace2 == neighbour)
+                        {
+                            paths[p] = (paths[p].trace1, paths[p2].trace1);
+                            paths[p2] = (-1, -1);
+                            changed2 = true;
                         }
                     }
                 }
             }
             if (changed1 || changed2) changed = true;
         }
+
+        rebuildEndpointMap();
 
         var repairedTraces = new List<int>();
         foreach (var trace in damagedTraces)
@@ -255,16 +257,17 @@ void stitchPaths()
             var openConnections = new bool[4];
             for (var dir = 0; dir < 4; dir++)
                 if (traceMap[trace].open[dir])
-                    for (var p = 0; p < paths.Count; p++)
-                        if (traceMap[trace].surroundedBy[dir].index == paths[p].trace1 ||
-                            traceMap[trace].surroundedBy[dir].index == paths[p].trace2)
-                        {
-                            if (connectedPath1 < 0)
-                                connectedPath1 = p;
-                            else
-                                connectedPath2 = p;
-                            openConnections[dir] = true;
-                        }
+                {
+                    var p = pathAtEndpoint[traceMap[trace].surroundedBy[dir].index];
+                    if (p != -1 && paths[p].trace1 != -1)
+                    {
+                        if (connectedPath1 < 0)
+                            connectedPath1 = p;
+                        else
+                            connectedPath2 = p;
+                        openConnections[dir] = true;
+                    }
+                }
 
             if (connectedPath1 >= 0 && connectedPath2 >= 0)
             {
@@ -276,8 +279,19 @@ void stitchPaths()
         foreach (var trace in repairedTraces)
             damagedTraces.Remove(trace);
 
-        while (paths.Remove((-1, -1))) ;
+        paths.RemoveAll(p => p.trace1 == -1);
         paths.AddRange(newPaths);
+    }
+}
+
+void rebuildEndpointMap()
+{
+    Array.Fill(pathAtEndpoint, -1);
+    for (var p = 0; p < paths.Count; p++)
+    {
+        if (paths[p].trace1 == -1) continue;
+        pathAtEndpoint[paths[p].trace1] = p;
+        pathAtEndpoint[paths[p].trace2] = p;
     }
 }
 
