@@ -77,11 +77,11 @@ for (var col = 0; col < columnIndex.Count && pivot < rules.Count; col++)
         }
 
         // combine rows to set other cols to 0
-        for (var y = 0; y < table.GetLength(0); y++)
+        for (var y = 0; y < table.Length; y++)
             if (y != pivot && Math.Abs(table[y][col]) > 1e-9)
             {
                 var factor = table[y][col];
-                for (var x = col; x < table[pivot].GetLength(0); x++)
+                for (var x = col; x < table[pivot].Length; x++)
                     table[y][x] -= table[pivot][x] * factor;
             }
 
