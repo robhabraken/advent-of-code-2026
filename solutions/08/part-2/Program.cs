@@ -1,8 +1,8 @@
-var lines = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\08\\input.txt");
+var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\08\\input.txt");
 
-var seed = lines[0][6..];
-long start = int.Parse(lines[1][16..]) - 1;
-var length = int.Parse(lines[2][17..]);
+var seed = input[0][6..];
+long start = int.Parse(input[1][16..]) - 1;
+var length = int.Parse(input[2][17..]);
 
 var password = string.Empty;
 
