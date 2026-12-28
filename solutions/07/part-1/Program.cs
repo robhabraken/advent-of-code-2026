@@ -1,9 +1,9 @@
-var lines = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\07\\input.txt");
+var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\07\\input.txt");
 
 var answer = string.Empty;
 var locations = new Dictionary<string, Location>();
 
-foreach (var line in lines)
+foreach (var line in input)
 {
     var location = new Location(line);
     if (locations.TryGetValue(location.name, out Location? existingLocation))

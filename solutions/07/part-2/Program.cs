@@ -1,11 +1,11 @@
-var lines = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\07\\input.txt");
+var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\07\\input.txt");
 
 var rules = new List<Rule>();
 var columnIndex = new Dictionary<string, int>();
 var table = new double[rules.Count][];
 
 // parse input
-foreach (var line in lines)
+foreach (var line in input)
 {
     var parts = line.Split(" is ");
     var location = parts[0];
