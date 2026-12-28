@@ -1,7 +1,8 @@
 var lines = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\07\\input.txt");
 
 var rules = new List<Rule>();
-var columns = new List<string>();
+var columnIndex = new Dictionary<string, int>();
+var table = new double[rules.Count][];
 
 // parse input
 foreach (var line in lines)
@@ -14,11 +15,9 @@ foreach (var line in lines)
     {
         var coords = parts[1][3..].Split(',').Select(int.Parse).ToArray();
 
-        rule.values.Add(location, 1);
-        rule.result[0] = coords[0];
-        rule.result[1] = coords[1];
-
-        addLocation(location);
+        rule.values.Add((getOrAddLocation(location), 1));
+        rule.result0 = coords[0];
+        rule.result1 = coords[1];
     }
     else if (parts[1].Contains("from"))
     {
@@ -26,105 +25,93 @@ foreach (var line in lines)
         var coords = subparts[0].Split(',').Select(int.Parse).ToArray();
         var otherLocation = subparts[1];
 
-        rule.values.Add(location, 1);
-        rule.values.Add(otherLocation, -1);
-        rule.result[0] = coords[0];
-        rule.result[1] = coords[1];
-
-        addLocation(location);
-        addLocation(otherLocation);
+        rule.values.Add((getOrAddLocation(location), 1));
+        rule.values.Add((getOrAddLocation(otherLocation), -1));
+        rule.result0 = coords[0];
+        rule.result1 = coords[1];
     }
     else if (parts[1].StartsWith("between"))
     {
         var locations = parts[1][8..].Split(" and ");
 
-        rule.values.Add(location, -2);
-        rule.values.Add(locations[0], 1);
-        rule.values.Add(locations[1], 1);
-        rule.result[0] = 0;
-        rule.result[1] = 0;
-
-        addLocation(location);
-        addLocation(locations[0]);
-        addLocation(locations[1]);
+        rule.values.Add((getOrAddLocation(location), -2));
+        rule.values.Add((getOrAddLocation(locations[0]), 1));
+        rule.values.Add((getOrAddLocation(locations[1]), 1));
     }
     rules.Add(rule);
 }
 
 // build table
-var table = new double[rules.Count, columns.Count + 2];
-for (var i  = 0; i < rules.Count; i++)
+table = new double[rules.Count][];
+for (var i = 0; i < rules.Count; i++)
 {
-    foreach (var location in rules[i].values.Keys)
-    {
-        var index = columns.IndexOf(location);
-        table[i, index] = rules[i].values[location];
-    }
-    table[i, columns.Count] = rules[i].result[0];
-    table[i, columns.Count + 1] = rules[i].result[1];
+    table[i] = new double[columnIndex.Count + 2];
+    foreach (var (col, val) in rules[i].values)
+        table[i][col] = val;
+
+    table[i][columnIndex.Count] = rules[i].result0;
+    table[i][columnIndex.Count + 1] = rules[i].result1;
 }
 
 // solve
 var pivot = 0;
-for (var col = 0; col < columns.Count && pivot < rules.Count; col++)
+for (var col = 0; col < columnIndex.Count && pivot < rules.Count; col++)
 {
-    if (Math.Abs(table[pivot, col]) < 1e-9)
+    if (Math.Abs(table[pivot][col]) < 1e-9)
         for (var y = pivot; y < rules.Count; y++)
-            if (Math.Abs(table[y, col]) > 1e-9)
+            if (Math.Abs(table[y][col]) > 1e-9)
             {
                 swapRows(y, pivot);
                 break;
             }
 
-    if (Math.Abs(table[pivot, col]) > 1e-9)
+    if (Math.Abs(table[pivot][col]) > 1e-9)
     {
         // scale col pivot to 1
-        if (table[pivot, col] != 1)
+        if (table[pivot][col] != 1)
         {
-            var scale = 1 / table[pivot, col];
-            for (var x = 0; x < table.GetLength(1); x++)
-                table[pivot, x] *= scale;
-            table[pivot, col] = 1;
+            var scale = 1 / table[pivot][col];
+            for (var x = col; x < table[pivot].GetLength(0); x++)
+                table[pivot][x] *= scale;
+            table[pivot][col] = 1;
         }
 
         // combine rows to set other cols to 0
         for (var y = 0; y < table.GetLength(0); y++)
-            if (y != pivot && Math.Abs(table[y, col]) > 1e-9)
+            if (y != pivot && Math.Abs(table[y][col]) > 1e-9)
             {
-                var factor = table[y, col];
-                for (var x = 0; x < table.GetLength(1); x++)
-                    table[y, x] -= table[pivot, x] * factor;
+                var factor = table[y][col];
+                for (var x = col; x < table[pivot].GetLength(0); x++)
+                    table[y][x] -= table[pivot][x] * factor;
             }
 
         pivot++;
     }
 }
 
-var xIndex = columns.IndexOf("X");
+var xIndex = columnIndex["X"];
 for (var y = 0; y < table.GetLength(0); y++)
-    if (table[y, xIndex] == 1)
-        Console.WriteLine($"{table[y, columns.Count]},{table[y, columns.Count + 1]}");
+    if (table[y][xIndex] == 1)
+        Console.Write($"{table[y][columnIndex.Count]},{table[y][columnIndex.Count + 1]}");
 
-void addLocation(string name)
+int getOrAddLocation(string name)
 {
-    if (!columns.Contains(name))
-        columns.Add(name);
+    if (!columnIndex.TryGetValue(name, out var id))
+    {
+        id = columnIndex.Count;
+        columnIndex[name] = id;
+    }
+    return id;
 }
 
 void swapRows(int from, int to)
 {
-    for (var x = 0; x < table.GetLength(1); x++)
-        (table[from, x], table[to, x]) = (table[to, x], table[from, x]);
+    (table[from], table[to]) = (table[to], table[from]);
 }
 
 class Rule
 {
-    public Dictionary<string, int> values;
-    public int[] result;
-
-    public Rule()
-    {
-        values = [];
-        result = new int[2]; 
-    }
+    public List<(int col, int val)> values = new(3);
+    public int result0;
+    public int result1;
 }
