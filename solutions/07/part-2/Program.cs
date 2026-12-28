@@ -16,8 +16,8 @@ foreach (var line in lines)
         var coords = parts[1][3..].Split(',').Select(int.Parse).ToArray();
 
         rule.values.Add((getOrAddLocation(location), 1));
-        rule.result0 = coords[0];
-        rule.result1 = coords[1];
+        rule.x = coords[0];
+        rule.y = coords[1];
     }
     else if (parts[1].Contains("from"))
     {
@@ -27,8 +27,8 @@ foreach (var line in lines)
 
         rule.values.Add((getOrAddLocation(location), 1));
         rule.values.Add((getOrAddLocation(otherLocation), -1));
-        rule.result0 = coords[0];
-        rule.result1 = coords[1];
+        rule.x = coords[0];
+        rule.y = coords[1];
     }
     else if (parts[1].StartsWith("between"))
     {
@@ -49,8 +49,8 @@ for (var i = 0; i < rules.Count; i++)
     foreach (var (col, val) in rules[i].values)
         table[i][col] = val;
 
-    table[i][columnIndex.Count] = rules[i].result0;
-    table[i][columnIndex.Count + 1] = rules[i].result1;
+    table[i][columnIndex.Count] = rules[i].x;
+    table[i][columnIndex.Count + 1] = rules[i].y;
 }
 
 // solve
@@ -112,6 +112,6 @@ void swapRows(int from, int to)
 class Rule
 {
     public List<(int col, int val)> values = new(3);
-    public int result0;
-    public int result1;
+    public int x;
+    public int y;
 }
