@@ -36,5 +36,14 @@ The trick here is, if we need to travel 2 to the right and 4 down for the first 
 
 We now can do the same as with part 1: check if we see a tree at those calculated positions. Same principle, find one corner, find the next, calculate the distance, and calculate the coordinates of the expected two other corners and verify.
 
-### Performance improvement
+### Listing the trees first - from 40 ms to 23 ms
+
 I've updated my solution to improve the performance quite a bit: it now only takes less than 23 ms instead of 40 ms. In my initial solution, I looped over all tiles to the bottom right of my current position to find trees that could potentially be the top right corner of a square. But there are a lot of empty tiles as well (ground), and this way I'm inspecting the same tile once for every other tile, so there's a lot of redundancy. So I came up with the idea to start with looping over the entire grid once, and building up a tuple `List<(int y, int x)>()` of all the locations of trees. Now, I can retrieve a list of trees to my lower right by just querying this list for each tile on the grid. And I don't have to loop over the grid anymore, just over the tree locations. It's even less code and also more elegant, apart from being almost twice as fast.
+
+### Dropping LINQ - from 23 to under 7 ms
+
+The tree list was a great idea, but the LINQ query quite expensive now, so I switched back to a next for-loop over that same tree list, and added `x1 > x1` to the if-statement to replace the where-condition of the LINQ query. Due to the list being sorted I don't have to check for the `y` coordinate because I will start at the next tree by starting the inner loop at `j = i + 1` and that will never be 'above' me in the grid.
+
+Also, I moved out the `input.Length` and `input[0].Length` calls and declared a variable for them, which saved multiple reads of that value in the inner loop.
+
+Both changes increased the LoC a bit and my solution doesn't look as clean and elegant as the previous version, but I think this 3x speedup is a worth a little extra code.
