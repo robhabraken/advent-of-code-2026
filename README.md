@@ -13,9 +13,9 @@ My solutions to the Advent of Code puzzles for the 2026 edition, written in C#. 
 | [Day 8: Word Pass](./solutions/08/) | 8.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 8.2 <img src="https://www.robhabraken.nl/img/green-yellow.png" title="Solved myself, looked up the triangular number formula and quadratic equation solving"> | <sub>14 LoC / 26.40 μs</sub> | <sub>20 LoC / 1.860 μs</sub> |
 | [Day 9: Peaceful Parlor](./solutions/09/) | 9.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 9.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>77 LoC / 10.43 ms</sub> | <sub>359 LoC / 13.50 ms</sub> |
 | [Day 10: Icy Expanse](./solutions/10/) | 10.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 10.2 <img src="https://www.robhabraken.nl/img/yellow.png" title="Looked up A* algorithm and inspiration on building the right heuristic function for my case"> | <sub>74 LoC / 3.387 ms</sub> | <sub>159 LoC / 118.7 ms</sub> |
-| [Day 11: Sprawling Warehouse](./solutions/11/) | 11.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 11.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>42 LoC / 43.08 μs</sub> | <sub>113 LoC / 62.57 ms</sub> |
+| [Day 11: Sprawling Warehouse](./solutions/11/) | 11.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | 11.2 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | <sub>42 LoC / 43.08 μs</sub> | <sub>146 LoC / 20.91 ms</sub> |
 | [Day 12: Unfathomable Workshop](./solutions/12/) | 12.1 <img src="https://www.robhabraken.nl/img/green.png" title="Solved completely by myself without any help or external input"> | | | <sub>172 LoC / 55.59 ms</sub> |
-| Total runtime |  |  |  | <sub>1,148 LoC / 320.3 ms</sub> |
+| Total runtime |  |  |  | <sub>1,181 LoC / 278.6 ms</sub> |
 
 ### Performance metrics
 

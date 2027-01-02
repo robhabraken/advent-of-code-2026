@@ -99,3 +99,14 @@ I didn't understand why this solution took so long, as the calculations are quit
 - moved the merge logic into the loop to do an in-place sort and in-place merge (same logic).
 
 This saves _a lot_ of object allocations and resulted in a much faster runtime (4x faster!), with the exact same algorithm and logic.
+
+### No more sorting and only one merge range when applicable - from 62 ms to 21 ms
+
+I had another look at my solution to see if I could make it even faster. First of all, I simplified my if-statements in the `Reverse()` function, and then I started printing out all the ranges per instruction, per round, and before as well as after both sorting and merging. I learned that sorting was the heaviest part of the algorithm, and I also saw that I always have two groups of ranges: the ones where the condition applied, and the ones that where carried over past an instruction because they didn't satisfy the condition. So I changed a few things:
+- in `Reverse()` (instruction) I store transformed ranges separately from untouched ranges;
+- if my range list expanded in size, only then I have to 'fix' order and overlapping ranges, otherwise the whole list of ranges transformed with the same delta;
+- instead of sorting, I check if any of these lists (new and old ranges) are in reverse order (because that's the only thing that can happen, the range list getting reverted because of a subtract or minus add operation) and reverse them back so they are ascending again;
+- I check which list needs to go after which (first new then old, or the order way around) to preserve the correct order;
+- I only check if I need to merge the last range of the first list with the first range of the second list, as they are possibly overlapping across the conditional value, but if they aren't, I assume the lists are in order and no other range is overlapping.
+
+This all felt a bit risky and certainly less sturdy than my previous solution, but it turns out to be working fine, and I could completely drop the entire sort and merge algorithm that goes over all ranges each time I hit a conditional instruction. I even do not test for the entire range list to be in reverse anymore, I just check the first two items and assume it tells me if an entire list is ascending or descending - which always turns out to be true due to the characteristics of the instructions (only additions and subtractions).

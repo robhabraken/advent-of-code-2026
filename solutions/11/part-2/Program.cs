@@ -1,85 +1,75 @@
-using System.Diagnostics;
-
 var input = File.ReadAllLines("..\\..\\..\\..\\..\\..\\..\\advent-of-code-2026-io\\11\\input.txt");
 
 var instructions = new List<Instruction>();
-var answer = 0L;
-measure();
-void measure()
+
+foreach (var line in input)
+    instructions.Add(new Instruction(line));
+instructions.Reverse();
+
+var locationIdRanges = new List<(long from, long to)> { (2026, 2026) };
+var newRangeList = new List<(long from, long to)>();
+var oldRangeList = new List<(long from, long to)>();
+
+foreach (var instruction in instructions)
 {
-var stopwatch = new Stopwatch();
+    newRangeList.Clear();
+    oldRangeList.Clear();
+    foreach (var acc in locationIdRanges)
+        instruction.Reverse(acc, newRangeList, oldRangeList);
 
-var measurements = new List<double>();
-for (var i = 0; i < 100; i++)
-{
-stopwatch.Start();
-solve();
-stopwatch.Stop();
-measurements.Add(stopwatch.Elapsed.TotalMilliseconds);
-stopwatch.Reset();
-}
-
-measurements.Sort();
-measurements.RemoveAt(0);
-measurements.RemoveAt(measurements.Count - 1);
-
-Console.WriteLine($"Trimmed mean time to find the solution: {Math.Round(measurements.Average(), 4)} ms");
-}
-
-void solve()
-{
-    instructions = new List<Instruction>();
-
-    foreach (var line in input)
-        instructions.Add(new Instruction(line));
-    instructions.Reverse();
-
-    var locationIdRanges = new List<(long from, long to)> { (2026, 2026) };
-    var newRangeList = new List<(long from, long to)>();
-
-    foreach (var instruction in instructions)
+    // only stitch or reverse if the range collection expanded
+    if (locationIdRanges.Count != newRangeList.Count + oldRangeList.Count)
     {
-        newRangeList.Clear();
-        foreach (var acc in locationIdRanges)
-            instruction.Reverse(acc, newRangeList);
+        // copy over the old range list to the new range list if only the old range list holds values
+        if (newRangeList.Count == 0)
+            newRangeList.AddRange(oldRangeList);
 
-        if (instruction.conditional)
+        // if boths lists are filled, reverse sublists if necessary and concatenate ranges in the right order 
+        else if (oldRangeList.Count > 0)
         {
-            // sort in-place
-            newRangeList.Sort((a, b) => a.from.CompareTo(b.from));
+            if (newRangeList.Count > 1 && newRangeList[0].from > newRangeList[1].from)
+                newRangeList.Reverse();
 
-            // merge in-place
-            int index = 0;
-            var current = newRangeList[0];
+            if (oldRangeList.Count > 1 && oldRangeList[0].from > oldRangeList[1].from)
+                oldRangeList.Reverse();
 
-            for (var i = 1; i < newRangeList.Count; i++)
+            // stitch ranges where lists touch
+            if (oldRangeList[0].from > newRangeList[^1].from)
             {
-                var next = newRangeList[i];
-                if (next.from <= current.to + 1)
+                if (oldRangeList[0].from > newRangeList[^1].from &&
+                    oldRangeList[0].from <= newRangeList[^1].to + 1)
                 {
-                    if (next.to > current.to)
-                        current.to = next.to;
+                    oldRangeList[0] = (newRangeList[^1].from, oldRangeList[0].to);
+                    newRangeList.RemoveAt(newRangeList.Count - 1);
                 }
-                else
-                {
-                    newRangeList[index++] = current;
-                    current = next;
-                }
+
+                newRangeList.AddRange(oldRangeList);
             }
-            newRangeList[index++] = current;
+            else
+            {
+                if (newRangeList[0].from > oldRangeList[^1].from &&
+                    newRangeList[0].from <= oldRangeList[^1].to + 1)
+                {
+                    newRangeList[0] = (oldRangeList[^1].from, newRangeList[0].to);
+                    oldRangeList.RemoveAt(oldRangeList.Count - 1);
+                }
 
-            // trim the stale, unmerged tail left over after overwriting the front of the list
-            newRangeList.RemoveRange(index, newRangeList.Count - index);
+                oldRangeList.AddRange(newRangeList);
+                newRangeList = [.. oldRangeList];
+            }
         }
-
-        // swap the two lists to reuse their memory next iteration
-        (locationIdRanges, newRangeList) = (newRangeList, locationIdRanges);
     }
 
-    answer = 0L;
-    foreach (var (from, to) in locationIdRanges)
-        answer += to - from + 1;
+    else
+        newRangeList.AddRange(oldRangeList);
+
+    // swap the two lists to reuse their memory next iteration
+    (locationIdRanges, newRangeList) = (newRangeList, locationIdRanges);
 }
+
+var answer = 0L;
+foreach (var (from, to) in locationIdRanges)
+    answer += to - from + 1;
 
 Console.WriteLine(answer);
 
@@ -112,7 +102,7 @@ class Instruction
             value = long.Parse(elements[0]);
     }
 
-    public void Reverse((long from, long to) acc, List<(long, long)> resultSet)
+    public void Reverse((long from, long to) acc, List<(long, long)> resultSet, List<(long, long)> oldSet)
     {
         (long from, long to) previousAcc = (0, 0);
 
@@ -134,6 +124,9 @@ class Instruction
             resultSet.Add(previousAcc);
         else
         {
+            long? from = null;
+            long? to = null;
+
             // if the previous acc range completely satisfied the condition, transform the entire range
             if ((conditionOperator.Equals('<') && previousAcc.to < conditionValue) ||
                 (conditionOperator.Equals('>') && previousAcc.from > conditionValue))
@@ -141,20 +134,38 @@ class Instruction
 
             // else if the previous range partially satisfied the condition, split up the range to keep the part that did
             else if (conditionOperator.Equals('<') && previousAcc.from <= conditionValue - 1)
-                resultSet.Add((previousAcc.from, conditionValue - 1));
+            {
+                from = previousAcc.from;
+                to = conditionValue - 1;
+            }
             else if (conditionOperator.Equals('>') && conditionValue + 1 <= previousAcc.to)
-                resultSet.Add((conditionValue + 1, previousAcc.to));
+            {
+                from = conditionValue + 1;
+                to = previousAcc.to;
+            }
 
             // if the acc range doesn't satisfy the condition at all, that range stays (the same)
             if ((conditionOperator.Equals('<') && acc.from >= conditionValue) ||
                 (conditionOperator.Equals('>') && acc.to <= conditionValue))
-                resultSet.Add(acc);
+                oldSet.Add(acc);
 
             // else if the acc range partially satisfies the condition, keep the part that doesn't (this is carried over past the instruction)
-            else if (conditionOperator.Equals('<') && acc.to >= conditionValue)
-                resultSet.Add((conditionValue, acc.to));
+            else if (conditionOperator.Equals('<') && conditionValue <= acc.to)
+            {
+                if (!from.HasValue)
+                    from = conditionValue;
+                to = acc.to;
+            }
             else if (conditionOperator.Equals('>') && acc.from <= conditionValue)
-                resultSet.Add((acc.from, conditionValue));
+            {
+                from = acc.from;
+                if (!to.HasValue)
+                    to = conditionValue;
+            }
+
+            // potentially partial range built up, add to collection
+            if (from.HasValue)
+                resultSet.Add((from.Value, to.Value));
         }
     }
 }
