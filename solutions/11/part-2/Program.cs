@@ -124,8 +124,9 @@ class Instruction
             resultSet.Add(previousAcc);
         else
         {
-            long? from = null;
-            long? to = null;
+            bool hasPartial = false;
+            long from = 0;
+            long to = 0;
 
             // if the previous acc range completely satisfied the condition, transform the entire range
             if ((conditionOperator.Equals('<') && previousAcc.to < conditionValue) ||
@@ -137,11 +138,13 @@ class Instruction
             {
                 from = previousAcc.from;
                 to = conditionValue - 1;
+                hasPartial = true;
             }
             else if (conditionOperator.Equals('>') && conditionValue + 1 <= previousAcc.to)
             {
                 from = conditionValue + 1;
                 to = previousAcc.to;
+                hasPartial = true;
             }
 
             // if the acc range doesn't satisfy the condition at all, that range stays (the same)
@@ -152,20 +155,22 @@ class Instruction
             // else if the acc range partially satisfies the condition, keep the part that doesn't (this is carried over past the instruction)
             else if (conditionOperator.Equals('<') && conditionValue <= acc.to)
             {
-                if (!from.HasValue)
+                if (!hasPartial)
                     from = conditionValue;
                 to = acc.to;
+                hasPartial = true;
             }
             else if (conditionOperator.Equals('>') && acc.from <= conditionValue)
             {
                 from = acc.from;
-                if (!to.HasValue)
+                if (!hasPartial)
                     to = conditionValue;
+                hasPartial = true;
             }
 
             // potentially partial range built up, add to collection
-            if (from.HasValue)
-                resultSet.Add((from.Value, to.Value));
+            if (hasPartial)
+                resultSet.Add((from, to));
         }
     }
 }

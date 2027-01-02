@@ -100,7 +100,7 @@ I didn't understand why this solution took so long, as the calculations are quit
 
 This saves _a lot_ of object allocations and resulted in a much faster runtime (4x faster!), with the exact same algorithm and logic.
 
-### No more sorting and only one merge range when applicable - from 62 ms to 21 ms
+### No more sorting and only one merge range when applicable - from 62 ms to 20 ms
 
 I had another look at my solution to see if I could make it even faster. First of all, I simplified my if-statements in the `Reverse()` function, and then I started printing out all the ranges per instruction, per round, and before as well as after both sorting and merging. I learned that sorting was the heaviest part of the algorithm, and I also saw that I always have two groups of ranges: the ones where the condition applied, and the ones that where carried over past an instruction because they didn't satisfy the condition. So I changed a few things:
 - in `Reverse()` (instruction) I store transformed ranges separately from untouched ranges;
@@ -110,3 +110,5 @@ I had another look at my solution to see if I could make it even faster. First o
 - I only check if I need to merge the last range of the first list with the first range of the second list, as they are possibly overlapping across the conditional value, but if they aren't, I assume the lists are in order and no other range is overlapping.
 
 This all felt a bit risky and certainly less sturdy than my previous solution, but it turns out to be working fine, and I could completely drop the entire sort and merge algorithm that goes over all ranges each time I hit a conditional instruction. I even do not test for the entire range list to be in reverse anymore, I just check the first two items and assume it tells me if an entire list is ascending or descending - which always turns out to be true due to the characteristics of the instructions (only additions and subtractions).
+
+_I did some analysis on this solution and it turns out it leaves quite a number of adjacent ranges that could've been merged ideally, dropping down the number of `instruction.Reverse()` calls, but when I do start merging them, the performance gets worse - so it seems to be an acceptable penalty of only merging overlapping ranges and not adjacent ranges._
